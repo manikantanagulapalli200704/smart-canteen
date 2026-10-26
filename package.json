@@ -1,0 +1,23 @@
+{
+  "name": "smart-canteen",
+  "version": "1.0.0",
+  "description": "Smart Canteen Student & Staff Ordering System (JSON + PostgreSQL)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "migrate": "node migrate-json-to-pg.js",
+    "export-json": "node export-pg-to-json.js",
+    "test": "node test-pg.js",
+    "test:real": "node test-real-pg.js"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "html5-qrcode": "^2.3.8",
+    "pg": "^8.20.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.4.3",
+    "@electric-sql/pglite-socket": "^0.0.22"
+  }
+}

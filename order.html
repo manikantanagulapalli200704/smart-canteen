@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartCanteen</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--text:#1b2433;--muted:#667085;--line:#e4e8ef;--brand:#1f4e8c;--brand-d:#163a68;--brand-s:#e8f0fb;--ok:#127a46;--ok-s:#d9f4e5;--warn:#a85a07;--warn-s:#fdebc8;--bad:#b42318;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e131b;--card:#18202b;--text:#e8ecf2;--muted:#9aa4b5;--line:#293243;--brand:#5b92de;--brand-d:#477dc7;--brand-s:#1d2d45;--ok-s:#12392a;--warn-s:#3d2e10}}
+:root[data-theme="dark"]{--bg:#0e131b;--card:#18202b;--text:#e8ecf2;--muted:#9aa4b5;--line:#293243;--brand:#5b92de;--brand-d:#477dc7;--brand-s:#1d2d45;--ok-s:#12392a;--warn-s:#3d2e10}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
+header{background:linear-gradient(135deg,#1f4e8c,#2f6bb8);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{font-size:22px}header p{font-size:12px;opacity:.85}
+.hbtn{background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:16px}
+nav{display:flex;justify-content:center;gap:8px;padding:14px 12px 0}
+nav button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:9px 18px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600}
+nav button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+main{max-width:1050px;margin:0 auto;padding:16px 14px 40px}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{font-size:17px;margin-bottom:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+.tools input{flex:1;min-width:140px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--brand-s);border-color:var(--brand);color:var(--brand);font-weight:600}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.item .em{font-size:34px}.item .nm{font-weight:600}
+.item .ft{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px}
+.veg{display:inline-block;width:14px;height:14px;border:2px solid var(--ok);border-radius:3px;position:relative;vertical-align:middle;margin-right:5px}
+.veg::after{content:"";position:absolute;inset:2px;background:var(--ok);border-radius:50%}
+.veg.nv{border-color:var(--bad)}.veg.nv::after{background:var(--bad)}
+.muted{color:var(--muted);font-size:13px}
+button.b{background:var(--brand);color:#fff;border:none;border-radius:8px;padding:9px 15px;cursor:pointer;font-size:14px;font-weight:600}
+button.b:hover{background:var(--brand-d)}button.b:disabled{opacity:.45;cursor:not-allowed}
+button.g{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.qty{display:flex;align-items:center;gap:7px}
+.sum div{display:flex;justify-content:space-between;padding:3px 0}
+.sum .tt{font-size:18px;font-weight:700;border-top:1px dashed var(--line);margin-top:6px;padding-top:9px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+.pay{display:flex;gap:6px}.pay .chip{flex:1;text-align:center}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--line);color:var(--text)}
+.badge.RECEIVED{background:var(--brand-s);color:var(--brand)}.badge.PREPARING{background:var(--warn-s);color:var(--warn)}.badge.READY{background:var(--ok-s);color:var(--ok)}.badge.COMPLETED{opacity:.65}.badge.CANCELLED{background:#fde8e8;color:#b42318}.badge.PAYWAIT{background:var(--warn-s);color:var(--warn)}
+#qr{display:flex;justify-content:center;margin:10px 0}#qr img,#qr canvas{border:8px solid #fff;border-radius:8px;max-width:100%}.paybox{border:1px dashed var(--line);border-radius:12px;padding:12px;margin:10px 0;text-align:center}
+.token{text-align:center}.token .t{font-size:54px;font-weight:800;color:var(--brand);letter-spacing:2px;margin:4px 0}
+.steps{display:flex;justify-content:space-between;margin:16px 0 8px;position:relative}
+.steps::before{content:"";position:absolute;top:11px;left:10%;right:10%;height:3px;background:var(--line)}
+.step{flex:1;text-align:center;font-size:11px;color:var(--muted);position:relative}
+.step i{display:block;width:24px;height:24px;border-radius:50%;background:var(--line);margin:0 auto 5px;line-height:24px;font-style:normal;font-size:12px;color:var(--muted);position:relative}
+.step.done i{background:var(--brand);color:#fff}.step.done{color:var(--text);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:24px;margin-top:2px}
+.order{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.order .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.order .tk{font-size:20px;font-weight:800}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.hidden{display:none!important}
+.item.out{opacity:.55}.item.out .nm{text-decoration:line-through}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fde3e0;color:var(--bad);display:inline-block}
+.tag.low{background:var(--warn-s);color:var(--warn)}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:none}.mrow .acts{margin:0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+.fgrid label{margin:0 0 4px}
+button.g.danger{color:var(--bad);border-color:var(--bad)}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b2433;color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.rcpt{background:#fff;color:#111;border-radius:12px;padding:22px;width:100%;max-width:340px;font-family:"Courier New",monospace;font-size:13px}
+.rcpt h3{text-align:center;font-family:system-ui,sans-serif}.rcpt .l{display:flex;justify-content:space-between}.rcpt hr{border:none;border-top:1px dashed #888;margin:8px 0}
+@media print{body *{visibility:hidden}.rcpt,.rcpt *{visibility:visible}.modal{position:static;background:none}.rcpt{position:absolute;left:0;top:0}.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🍽️ SmartCanteen</h1><p>Online Food Ordering &amp; Token Management System</p></div>
+  <button class="hbtn" id="theme" title="Toggle theme">🌓</button>
+</header>
+<nav>
+  <button id="tabC" class="on">Order Food</button>
+  
+  <button id="tabM">My Orders</button>
+  
+</nav>
+<main>
+  <div id="viewC">
+    <div class="grid">
+      <section class="card">
+        <h2>Menu</h2>
+        <div class="tools"><input id="q" placeholder="🔍 Search food or drinks…"></div>
+        <div class="chips" id="cats"></div>
+        <div class="items" id="menu"></div>
+      </section>
+      <div>
+        <section class="card">
+          <h2>🛒 Your Order</h2>
+          <div id="hello" class="muted hidden" style="margin-bottom:8px"></div>
+          <div id="reg" class="paybox hidden" style="text-align:left"><b>Register to order</b>
+            <p class="muted">You're signed in with your claude.ai account. Your name and phone are saved privately to you.</p>
+            <label for="rname">Full name</label><input id="rname" maxlength="30">
+            <label for="rphone">Mobile number</label><input id="rphone" inputmode="numeric" maxlength="10" placeholder="10-digit number">
+            <button class="b" id="regSave" style="width:100%;margin-top:8px">Save &amp; continue</button></div>
+          <div id="cart" class="muted">Your cart is empty</div>
+          <div class="sum" id="sum"></div>
+          <label for="name">Name (optional)</label><input id="name" placeholder="e.g. Rahul" maxlength="30">
+          <label for="note">Special instructions</label><input id="note" placeholder="e.g. less spicy, no ice" maxlength="80">
+          <label>Payment method</label>
+          <div class="pay" id="pay"></div>
+          <button class="b" id="place" style="width:100%;margin-top:14px">Place Order</button>
+        </section>
+        <section id="mine" class="card token hidden">
+          <h2>Your Order Token</h2>
+          <div class="t" id="myTok">-</div>
+          <span class="badge" id="myStatus">-</span>
+          <div id="payBox" class="paybox hidden">
+            <b id="payAmt"></b>
+            <div id="qr"></div>
+            <div class="muted" id="payTo"></div>
+            <a class="b" id="upiLink" style="display:inline-block;margin:8px 0;text-decoration:none">Open UPI app</a>
+            <div id="utrRow"><label id="utrLbl" for="utr">After paying, enter the 12-digit UTR / transaction ID</label>
+              <input id="utr" inputmode="numeric" maxlength="12" placeholder="e.g. 412345678901">
+              <button class="b" id="utrGo" style="width:100%;margin-top:8px">I've paid</button>
+              <button class="b" id="cardGo" style="width:100%;margin-top:8px;display:none">Pay by card</button>
+              <button class="g" id="cxPay" style="width:100%;margin-top:8px">Cancel payment</button></div>
+            <p class="muted" id="payNote"></p>
+          </div>
+          <div class="steps" id="steps"></div>
+          <p class="muted" id="myMsg"></p>
+          <div id="otpBox" class="paybox" style="margin-top:14px;background:var(--card);text-align:center;padding:16px;border-radius:12px;border:1px solid var(--line);">
+            <div style="font-weight:700;font-size:15px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:6px;">
+              <span>🔑 Your Order Pickup OTP</span>
+            </div>
+            <div id="otpDisplay" style="font-size:32px;font-weight:800;letter-spacing:6px;font-family:monospace;color:var(--brand,#0d6efd);margin:10px 0;padding:8px 16px;background:rgba(13,110,253,0.06);border-radius:8px;display:inline-block;">------</div>
+            <div style="margin-top:6px;">
+              <button id="copyOtpBtn" class="b" style="padding:6px 14px;font-size:13px;cursor:pointer;">📋 Copy OTP</button>
+            </div>
+            <div id="otpDetails" class="muted" style="font-size:13px;margin-top:8px;"></div>
+            <div id="otpExpiry" class="muted" style="font-size:12px;margin-top:4px;color:#d97706;"></div>
+            <p id="otpNote" class="muted" style="font-size:13px;margin:8px 0 0 0;">Show or tell this 6-digit OTP to canteen staff when collecting your food.</p>
+            <div id="otpBanner" class="hidden" style="margin-top:10px;padding:8px 12px;border-radius:8px;font-weight:600;font-size:13px;"></div>
+          </div>
+          <button class="g" id="myRcpt" style="margin-top:10px">🧾 View receipt</button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewM" class="hidden"><section class="card"><h2>My Orders</h2><div id="myList"></div></section></div>
+
+  
+  
+
+  
+  <p class="note" id="mode"></p>
+</main>
+<div id="toast" class="hidden"></div>
+<div id="modal" class="modal hidden"></div>
+
+<script src="/public/qrcode.min.js"></script>
+<script>window.QRCode || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>')</script>
+<script>
+const DEFAULT_MENU=[
+ {id:"m1",name:"Burger",price:50,e:"🍔",cat:"Snacks",veg:false,prep:8,avail:true,qty:null},
+ {id:"m2",name:"Veg Pizza",price:80,e:"🍕",cat:"Snacks",veg:true,prep:12,avail:true,qty:null},
+ {id:"m3",name:"Sandwich",price:40,e:"🥪",cat:"Snacks",veg:true,prep:5,avail:true,qty:null},
+ {id:"m4",name:"Samosa (2)",price:20,e:"🥟",cat:"Snacks",veg:true,prep:3,avail:true,qty:null},
+ {id:"m5",name:"Veg Fried Rice",price:70,e:"🍚",cat:"Meals",veg:true,prep:10,avail:true,qty:null},
+ {id:"m6",name:"Chicken Biryani",price:110,e:"🍛",cat:"Meals",veg:false,prep:12,avail:true,qty:null},
+ {id:"m7",name:"Tea",price:15,e:"🍵",cat:"Beverages",veg:true,prep:3,avail:true,qty:null},
+ {id:"m8",name:"Coffee",price:25,e:"☕",cat:"Beverages",veg:true,prep:3,avail:true,qty:null},
+ {id:"m9",name:"Cool Drink",price:30,e:"🥤",cat:"Beverages",veg:true,prep:1,avail:true,qty:null}
+];
+let MENU=[...DEFAULT_MENU],editId=null,delArm=null;
+const UPI_ID="9440004040@kotak811",UPI_NAME="Nagulapalli Veera Manikanta",qrKey="";
+const GST=0.05, PAYS=["UPI","Cash","Card"], STEPS=["RECEIVED","PREPARING","READY","COMPLETED"];
+let ordersReady=false,fixing=false,cart={},orders=[],myId=(()=>{try{return localStorage.getItem("sc_my")}catch(e){return null}})(),orders2=0,store=null,cat="All",pay="UPI",filt="ACTIVE",lastStatus={},lastPs={},qrDone="";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap=s=>esc(String(s||'')[0]+String(s||'').slice(1).toLowerCase());
+const n=v=>Number(v)||0, r2=v=>Math.round(n(v)*100)/100;
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(tt);tt=setTimeout(()=>t.classList.add("hidden"),2600)}
+
+/* ---- storage: shared db if available, else this browser ---- */
+function localStore(){
+  const K="smartcanteen_orders",M="smartcanteen_menu";
+  let _cb=null;
+  const bc=typeof BroadcastChannel!=="undefined"?new BroadcastChannel("smartcanteen_sync"):null;
+  const rd=()=>{try{return JSON.parse(localStorage.getItem(K)||"[]")}catch(e){return[]}};
+  const notify=t=>{try{if(bc)bc.postMessage({t})}catch(e){}};
+  const wr=l=>{try{localStorage.setItem(K,JSON.stringify(l))}catch(e){}notify("orders")};
+  const rm=()=>{try{const v=localStorage.getItem(M);return v?JSON.parse(v):DEFAULT_MENU.map(x=>({...x}))}catch(e){return DEFAULT_MENU.map(x=>({...x}))}};
+  const wm=l=>{try{localStorage.setItem(M,JSON.stringify(l))}catch(e){}onMenu(l);notify("menu")};
+  const sync=k=>{if((!k||k===K||k==="orders")&&_cb)_cb(rd());if(!k||k===M||k==="menu")onMenu(rm())};
+  window.addEventListener("storage",e=>{if(!e.key||e.key===K||e.key===M)sync(e.key)});
+  if(bc)bc.onmessage=e=>sync(e.data&&e.data.t);
+  return{shared:false,listen(cb){_cb=cb;cb(rd())},listenMenu(){onMenu(rm())},
+    async add(o){const l=rd(),mx=l.reduce((a,x)=>Math.max(a,parseInt(String(x.token).slice(1))||100),100);o={...o,token:"A"+(mx+1)};l.push(o);wr(l);onOrders(l);return o},
+    async getItem(id){return rm().find(x=>x.id===id)||null},
+    async patchOrder(id,p){const l=rd();const o=l.find(x=>x.id===id);if(o)Object.assign(o,p);wr(l);onOrders(l)},
+    async retoken(id,t){const l=rd();const o=l.find(x=>x.id===id);if(o)o.token=t;wr(l);onOrders(l)},
+    async setStatus(id,s){const l=rd();const o=l.find(x=>x.id===id);if(o)o.status=s;wr(l);onOrders(l)},
+    async saveItem(it){const l=rm();const k=l.findIndex(x=>x.id===it.id);k>=0?l[k]={...l[k],...it}:l.push(it);wm(l)},
+    async patchItem(id,p){const l=rm();const k=l.findIndex(x=>x.id===id);if(k>=0)l[k]={...l[k],...p};wm(l)},
+    async removeItem(id){wm(rm().filter(x=>x.id!==id))},
+    async getOrderOtp(id){const l=rd();const o=l.find(x=>x.id===id);if(!o)return null;return{ok:true,otp:o.otp||"123456",token:o.token,status:o.status,total:o.total,items:o.items,expires_at:o.otp_expires_at||null}}};
+}
+function serverStore(base="",initData=null){
+  const keys=()=>{try{return JSON.parse(localStorage.getItem("sc_keys")||"{}")}catch(e){return{}}};
+  const getTok=()=>{try{return sessionStorage.getItem("sc_st")||""}catch(e){return""}};
+  const cred=(base&&location.protocol!=="file:")?"include":"same-origin";
+  const call=async(m,u,b,id)=>{const h={"Content-Type":"application/json"},tok=getTok();if(tok)h["x-staff-token"]=tok;if(id&&keys()[id])h["x-order-key"]=keys()[id];
+    const r=await fetch(base+u,{method:m,headers:h,credentials:cred,body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Request failed");return j};
+  let es=null,rcTimer=null;
+  const st={shared:true,server:true,base,
+    listen(cb){
+      st._cb=cb;
+      if(initData){if(Array.isArray(initData.menu))onMenu(initData.menu);if(Array.isArray(initData.orders))cb(initData.orders)}
+      st.reconnect();
+      window.addEventListener("online",()=>{st.refresh();st.reconnect()});
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)st.refresh()});
+    },
+    async refresh(){
+      try{const h={},tok=getTok();if(tok)h["x-staff-token"]=tok;const r=await fetch(base+"/api/state",{cache:"no-store",headers:h,credentials:cred});
+        if(r.ok){const d=await r.json();if(Array.isArray(d.menu))onMenu(d.menu);if(Array.isArray(d.orders)&&st._cb)st._cb(d.orders)}}catch(e){}
+    },
+    reconnect(){
+      clearTimeout(rcTimer);if(es){try{es.close()}catch(e){}es=null}
+      const tok=getTok(),q=tok?"?st="+encodeURIComponent(tok):"";
+      try{
+        es=new EventSource(base+"/api/events"+q,cred==="include"?{withCredentials:true}:undefined);
+        es.onmessage=e=>{try{const d=JSON.parse(e.data);if(Array.isArray(d.menu))onMenu(d.menu);if(Array.isArray(d.orders)&&st._cb)st._cb(d.orders)}catch(_){}};
+        es.onerror=()=>{if(!es||es.readyState===EventSource.CLOSED){clearTimeout(rcTimer);rcTimer=setTimeout(()=>{st.refresh();st.reconnect()},2000)}};
+      }catch(e){rcTimer=setTimeout(()=>{st.refresh();st.reconnect()},3000)}
+    },
+    listenMenu(){},
+    async add(o){
+      const r=await call("POST","/api/orders",o);
+      try{const k=keys();k[r.id]=r.key;localStorage.setItem("sc_keys",JSON.stringify(k));myId=r.id;localStorage.setItem("sc_my",r.id);mineAdd(r.id);
+        if(r.otp)sessionStorage.setItem("sc_otp_"+r.id,r.otp);
+      }catch(e){}
+      return r;
+    },
+    async getItem(id){return MENU.find(x=>x.id===id)||null},
+    async getOrderOtp(id){return call("GET","/api/orders/"+id+"/otp",null,id)},
+    async patchOrder(id,p){await call("PATCH","/api/orders/"+id,p,id)},
+    async retoken(){},
+    async cardVerify(id,r){await call("POST","/api/orders/"+id+"/card-verify",r,id)},
+    async setStatus(id,s){await call("PATCH","/api/orders/"+id,{status:s})},
+    async saveItem(it){await call("PUT","/api/menu/"+it.id,it)},
+    async patchItem(id,p){await call("PATCH","/api/menu/"+id,p)},
+    async removeItem(id){await call("DELETE","/api/menu/"+id)}};
+  return st;
+}
+function dbStore(db){const c=db.collection("orders"),m=db.collection("menu");let empty=true;
+  const seed=async()=>{if(!empty)return;empty=false;await Promise.all(DEFAULT_MENU.map(x=>m.doc(x.id).set(x)))};
+  return{shared:true,listen(cb){c.onSnapshot(s=>cb(s.docs.map(d=>d.data())),()=>toast("Connection problem. Please reload."))},
+    listenMenu(){m.onSnapshot(s=>{empty=s.empty;onMenu(s.empty?DEFAULT_MENU.map(x=>({...x})):s.docs.map(d=>d.data()))},()=>{})},
+    async add(o){await c.doc(o.id).set(o)},
+    async getItem(id){try{const d=await m.doc(id).get();return d.exists?d.data():null}catch(e){return null}},
+    async patchOrder(id,p){await c.doc(id).update(p)},
+    async retoken(id,t){await c.doc(id).update({token:t})},async setStatus(id,s){await c.doc(id).update({status:s})},
+    async saveItem(it){await seed();await m.doc(it.id).set(it)},
+    async patchItem(id,p){await seed();await m.doc(id).update(p)},
+    async removeItem(id){await seed();await m.doc(id).delete()}};}
+let dbh=null,U=null,uid=null,profile=null,staff=true;
+function showTab(id){for(const k of ["C","M"]){$("view"+k).classList.toggle("hidden","tab"+k!==id);$("tab"+k).classList.toggle("on","tab"+k===id)}}
+const mineIds=()=>{try{return JSON.parse(localStorage.getItem("sc_mine")||"[]")}catch(e){return[]}};
+const mineAdd=id=>{try{const l=mineIds();if(!l.includes(id)){l.push(id);localStorage.setItem("sc_mine",JSON.stringify(l))}}catch(e){}};
+const ON_STAFF=location.pathname.replace(/\/+$/,"")==="/staff";
+function applyServerRole(...a){}
+async function initUser(){try{profile=JSON.parse(localStorage.getItem("sc_profile")||"null")}catch(e){}renderHello();renderMy()}
+function renderHello(){
+  const need=store.shared&&uid&&!profile;
+  $("reg").classList.toggle("hidden",!need);
+  $("hello").classList.toggle("hidden",!profile);
+  if(profile){$("hello").innerHTML=`👤 ${esc(profile.name)} · <button class="g" data-regedit="1">Edit</button>`;if(!$("name").value)$("name").value=profile.name||""}
+}
+async function saveProfile(){
+  const name=$("rname").value.trim().slice(0,30),phone=$("rphone").value.trim();
+  if(!name){toast("Enter your name");return}
+  if(!/^[6-9]\d{9}$/.test(phone)){toast("Enter a valid 10-digit mobile number");return}
+  const pr={name,phone};
+  try{if(store.shared&&uid)await dbh.collection("data/users/"+uid).doc("profile").set(pr);else localStorage.setItem("sc_profile",JSON.stringify(pr));
+    profile=pr;$("name").value=name;renderHello();toast("Profile saved")}catch(e){toast("Could not save profile")}
+}
+function renderMy(){
+  const l=orders.filter(o=>uid?o.uid===uid:(o.id===myId||mineIds().includes(o.id))).reverse();
+  $("myList").innerHTML=l.length?l.map(o=>{const up=unpaid(o),id=esc(o.id);return`<div class="order">
+    <div class="top"><span class="tk">${o.status==="CANCELLED"?"—":esc(o.token)}</span><span>${up?`<span class="badge PAYWAIT" style="margin-right:6px">${o.ps==="SUBMITTED"?"Payment verification pending":"Awaiting payment"}</span>`:""}<span class="badge ${esc(o.status)}">${cap(o.status)}</span></span></div>
+    <div>${o.items.map(i=>`${esc(i.name)} × ${n(i.quantity)}`).join(", ")}</div>
+    <div class="muted">₹${Number(o.total).toFixed(2)} · ${esc(o.payment||"")}${o.ps==="PAID"?" ✅ paid":""} · ${new Date(o.time).toLocaleString()}</div>
+    <div class="acts"><button class="b" data-showotp="${id}">🔑 Pickup OTP</button>${up?`<button class="b" data-paynow="${id}">Pay now</button>`:""}<button class="g" data-rc="${id}">🧾 Receipt</button></div></div>`}).join(""):'<p class="muted">No orders yet.</p>';
+}
+async function initStore(){
+  const bases=(location.protocol==="http:"||location.protocol==="https:")?[""]:[];
+  if(location.protocol==="file:"||location.port!=="3000"){
+    if(location.hostname&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1")bases.push("http://"+location.hostname+":3000");
+    bases.push("http://localhost:3000","http://127.0.0.1:3000");
+  }
+  for(const b of bases){
+    try{
+      const c=(b&&location.protocol!=="file:")?"include":"same-origin";
+      const r=await fetch(b+"/api/state",{cache:"no-store",credentials:c});
+      if(r.ok&&(r.headers.get("content-type")||"").includes("json")){
+        const d=await r.json();
+        if(d&&Array.isArray(d.orders)){
+          store=serverStore(b,d);
+          store.cfg=await fetch(b+"/api/config",{credentials:c}).then(x=>x.json()).catch(()=>({}));
+          break;
+        }
+      }
+    }catch(e){}
+  }
+  if(!store)try{const db=window.claude&&await window.claude.use("db");if(db){dbh=db;store=dbStore(db)}}catch(e){}
+  if(!store)store=localStore();
+  $("mode").textContent=store.server?"● Live (Server Connected): orders and menu sync in real time with the canteen dashboard.":store.shared?"● Live: orders and menu sync between customers and the canteen dashboard.":"⚠ Offline / Demo mode (localStorage): server unreachable — syncing across tabs in this browser only.";
+  store.listen(onOrders);store.listenMenu();
+  await initUser();
+}
+
+/* ---- menu & cart ---- */
+function renderCats(){
+  const cs=["All",...new Set(MENU.map(m=>m.cat))];if(!cs.includes(cat))cat="All";
+  $("cats").innerHTML=cs.map(c=>`<button class="chip ${c===cat?"on":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+  $("pay").innerHTML=PAYS.map(p=>`<button class="chip ${p===pay?"on":""}" data-pay="${p}">${p}</button>`).join("");
+}
+const find=id=>MENU.find(x=>x.id===id);
+const soldOut=m=>!m.avail||(m.qty!=null&&m.qty<=0);
+function renderMenu(){
+  const q=$("q").value.trim().toLowerCase();
+  const list=MENU.filter(m=>(cat==="All"||m.cat===cat)&&m.name.toLowerCase().includes(q));
+  $("menu").innerHTML=list.length?list.map(m=>{const out=soldOut(m);return`<div class="item ${out?"out":""}"><div class="em">${esc(m.e||"🍽️")}</div>
+   <div class="nm"><span class="veg ${m.veg?"":"nv"}"></span>${esc(m.name)}</div>
+   <div class="muted">${out?'<span class="tag">Out of stock</span>':`⏱ ~${n(m.prep)} min`+(m.qty!=null&&m.qty<=5?` <span class="tag low">Only ${n(m.qty)} left</span>`:"")}</div>
+   <div class="ft"><b>₹${n(m.price)}</b><button class="b" data-add="${esc(m.id)}" ${out?"disabled":""}>${out?"Unavailable":"Add"}</button></div></div>`}).join(""):'<p class="muted">No items found.</p>';
+}
+function calc(){let sub=0,prep=0;for(const id in cart){const m=find(id);sub+=m.price*cart[id];sub=Math.round(sub*100)/100;prep=Math.max(prep,m.prep||0)}
+  const gst=Math.round(sub*GST*100)/100;return{sub,gst,total:Math.round((sub+gst)*100)/100,prep}}
+function renderCart(){
+  const ids=Object.keys(cart);
+  if(!ids.length){$("cart").className="muted";$("cart").textContent="Your cart is empty"}
+  else{$("cart").className="";$("cart").innerHTML=ids.map(id=>{const m=find(id),q=cart[id];
+    return`<div class="row"><span>${esc(m.name)}<br><span class="muted">₹${n(m.price)} each</span></span>
+    <span class="qty"><button class="g" data-dec="${id}">−</button>${q}<button class="g" data-inc="${id}">+</button><b style="min-width:54px;text-align:right">₹${r2(n(m.price)*q)}</b></span></div>`}).join("")}
+  const c=calc();
+  $("sum").innerHTML=ids.length?`<div><span>Subtotal</span><span>₹${c.sub}</span></div><div><span>GST (5%)</span><span>₹${c.gst.toFixed(2)}</span></div>
+   <div class="tt"><span>Total</span><span>₹${c.total.toFixed(2)}</span></div><div class="muted">Estimated ready in ~${c.prep+ordersAhead()*2} min</div>`:"";
+  $("place").disabled=!ids.length;
+}
+function ordersAhead(){return orders.filter(o=>o.status!=="COMPLETED"&&o.status!=="CANCELLED").length}
+
+async function placeOrder(){
+  const items=Object.keys(cart).map(id=>{const m=find(id);return{id:m.id,name:m.name,price:m.price,quantity:cart[id]}});
+  if(!items.length)return;
+  if(!ordersReady){toast("Connecting… try again in a moment");return}
+  if(store.shared&&uid&&!profile){toast("Please register first (name and phone)");$("reg").classList.remove("hidden");return}
+  for(const it of items){const m=(await store.getItem(it.id))||find(it.id);if(!m||soldOut(m)||(m.qty!=null&&it.quantity>m.qty)){toast(`Sorry, ${it.name} is not available in that quantity.`);return}}
+  const c=calc(),nx=orders.reduce((mx,o)=>Math.max(mx,parseInt(String(o.token).slice(1))||100),100);
+  let o={id:String(Date.now())+Math.floor(Math.random()*100),token:"A"+(nx+1),customer:$("name").value.trim().slice(0,30),
+    note:$("note").value.trim().slice(0,80),payment:pay,items,subtotal:c.sub,gst:c.gst,total:c.total,uid:uid||"",status:"RECEIVED",ps:pay==="UPI"?"PENDING":"NA",time:Date.now()};
+  $("place").disabled=true;
+  try{o=(await store.add(o))||o}catch(e){toast(e.message||"Could not place order. Try again.");renderCart();return}
+  myId=o.id;mineAdd(o.id);try{localStorage.setItem("sc_my",myId)}catch(e){}
+  if(o.otp)try{sessionStorage.setItem("sc_otp_"+o.id,o.otp)}catch(e){}
+  lastStatus[o.id]=o.status;lastPs[o.id]=o.ps;
+  const ix=orders.findIndex(x=>x.id===o.id);if(ix>=0)orders[ix]={...orders[ix],...o};else orders.push(o);
+  const current=orders.find(x=>x.id===o.id)||o;
+  cart={};$("note").value="";renderCart();showMine(current);renderMy();
+  toast(current.rp?`Order placed! Token ${current.token} — complete card payment.`:pay==="UPI"?`Order placed! Token ${current.token} — complete UPI payment below.`:`Order placed! Token ${current.token}`);
+  if(current.rp)payCard(current);
+  if(!store.server)for(const it of items){try{const m=(await store.getItem(it.id))||find(it.id);if(m&&m.qty!=null){const left=Math.max(0,m.qty-it.quantity);await store.patchItem(m.id,{qty:left,avail:left>0})}}catch(e){toast("Order saved, but stock could not be updated")}}
+}
+const unpaid=o=>(o.payment==="UPI"||!!o.rp)&&o.ps!=="PAID"&&o.status!=="CANCELLED";
+function showMine(o){
+  $("mine").classList.remove("hidden");
+  const up=unpaid(o),cx=o.status==="CANCELLED";
+  $("myTok").textContent=cx?"—":o.token;
+  $("myStatus").textContent=cx?"Cancelled":cap(o.status);$("myStatus").className="badge "+o.status;
+  const idx=STEPS.indexOf(o.status);
+  $("steps").style.display=cx?"none":"";
+  $("steps").innerHTML=STEPS.map((s,i)=>`<div class="step ${i<=idx?"done":""}"><i>${i<idx?"✓":i+1}</i>${cap(s)}</div>`).join("");
+  const paid=o.ps==="PAID"?` ✅ ${esc(o.payment)} payment done.`:up?(o.ps==="SUBMITTED"?" ⏳ Payment verification pending.":" ⏳ Awaiting payment."):"";
+  $("myMsg").textContent=cx?"This order was cancelled. Please contact the counter.":(({RECEIVED:"We've received your order.",PREPARING:"Your food is being prepared 👨‍🍳",READY:"🎉 Ready! Please collect at the counter.",COMPLETED:"Order completed. Enjoy your meal!"}[o.status]||"")+paid);
+  renderPay(o,up);
+  renderPickupOtp(o);
+}
+function renderPay(o,up){
+  $("payBox").classList.toggle("hidden",!up);if(!up)return;
+  if(o.rp){$("payAmt").textContent="Pay ₹"+Number(o.total).toFixed(2)+" by card";$("qr").style.display="none";$("upiLink").style.display="none";$("payTo").textContent="Secure payment by Razorpay";
+    ["utrLbl","utr","utrGo"].forEach(i=>$(i).style.display="none");$("cardGo").style.display="";$("utrRow").style.display="";
+    $("payNote").textContent="Cards, netbanking, wallets and UPI accepted. Payment status updates automatically once completed.";return}
+  $("qr").style.display="";$("upiLink").style.display="inline-block";["utrLbl","utr","utrGo"].forEach(i=>$(i).style.display="");$("cardGo").style.display="none";
+  const amt=Number(o.total).toFixed(2),uri=`upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(UPI_NAME)}&am=${amt}&cu=INR&tn=${encodeURIComponent("SmartCanteen order")}`;
+  $("payAmt").textContent="Pay ₹"+amt+" via UPI";$("payTo").textContent=UPI_NAME+" · "+UPI_ID;$("upiLink").href=uri;
+  const k=o.id+"|"+amt;if(qrDone!==k){qrDone=k;$("qr").innerHTML="";
+    if(typeof QRCode!=="undefined"){try{new QRCode($("qr"),{text:uri,width:200,height:200,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
+    if(!$("qr").firstChild)$("qr").textContent="QR unavailable. Use the button or the UPI ID above."}
+  const sub=o.ps==="SUBMITTED";$("utrRow").style.display=sub?"none":"";
+  $("payNote").textContent=sub?`UTR ${o.utr||""} submitted. Waiting for the canteen to verify your payment…`:o.ps==="REJECTED"?"We couldn't verify that payment. Check the UTR and submit again.":"Scan the QR with any UPI app, or tap “Open UPI app”.";
+}
+let currentOrderOtp="";
+async function renderPickupOtp(o){
+  const box=$("otpBox"), display=$("otpDisplay"), note=$("otpNote"), banner=$("otpBanner"), copyBtn=$("copyOtpBtn"), details=$("otpDetails"), expiry=$("otpExpiry");
+  if(!box||!display)return;
+  box.classList.remove("hidden");
+
+  const itemCount=(o.items||[]).reduce((s,i)=>s+(Number(i.quantity)||1),0);
+  if(details) details.textContent=`Token: ${o.token} · ${itemCount} item${itemCount!==1?"s":""} · ₹${Number(o.total).toFixed(2)}`;
+
+  if(o.status==="CANCELLED"){
+    display.textContent="CANCELLED";
+    display.style.textDecoration="line-through";
+    display.style.color="#b42318";
+    if(copyBtn) copyBtn.disabled=true;
+    if(expiry) expiry.textContent="";
+    banner.className="";banner.style.background="#fde8e8";banner.style.color="#b42318";
+    banner.textContent="❌ Order Cancelled — Pickup OTP is deactivated";banner.classList.remove("hidden");
+    note.textContent="This order was cancelled. Please contact the canteen counter.";
+    return;
+  }
+  display.style.textDecoration="none";
+
+  if(o.status==="COMPLETED"){
+    display.textContent="COLLECTED";
+    display.style.color="var(--ok,#16a34a)";
+    if(copyBtn) copyBtn.disabled=true;
+    if(expiry) expiry.textContent="";
+    banner.className="";banner.style.background="var(--ok-s)";banner.style.color="var(--ok)";
+    const timeStr=o.redeemed_at?" at "+new Date(Number(o.redeemed_at)).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
+    banner.textContent=`✅ Food Collected! Order completed${timeStr}. Enjoy your meal!`;banner.classList.remove("hidden");
+    note.textContent="Thank you! Your order has been successfully picked up.";
+    return;
+  }
+
+  if(copyBtn) copyBtn.disabled=false;
+
+  if(o.status==="READY"){
+    banner.className="";banner.style.background="var(--ok-s)";banner.style.color="var(--ok)";
+    banner.textContent="🎉 Food is READY! Provide OTP at counter.";
+    banner.classList.remove("hidden");
+  } else if(o.status==="PREPARING"){
+    banner.className="";banner.style.background="rgba(13,110,253,0.08)";banner.style.color="var(--brand)";
+    banner.textContent="👨‍🍳 Food is being prepared. Keep your OTP ready for pickup.";
+    banner.classList.remove("hidden");
+  } else {
+    banner.classList.add("hidden");
+  }
+  note.textContent="Show or tell this 6-digit OTP to canteen staff when collecting your food.";
+
+  let plainOtp=o.otp||(typeof sessionStorage!=="undefined"&&sessionStorage.getItem("sc_otp_"+o.id))||"";
+  if(!plainOtp&&store&&store.getOrderOtp){
+    try{
+      const res=await store.getOrderOtp(o.id);
+      if(res&&res.otp){
+        plainOtp=res.otp;
+        o.otp=res.otp;
+        if(res.expires_at) o.otp_expires_at=res.expires_at;
+        if(typeof sessionStorage!=="undefined")sessionStorage.setItem("sc_otp_"+o.id,plainOtp);
+      }
+    }catch(_){}
+  }
+  currentOrderOtp=plainOtp;
+  display.textContent=plainOtp||"------";
+  display.style.color="var(--brand,#0d6efd)";
+
+  if(expiry){
+    if(o.otp_expires_at&&o.status==="READY"){
+      const expDate=new Date(Number(o.otp_expires_at));
+      expiry.textContent=`⏰ OTP valid until ${expDate.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}`;
+    } else {
+      expiry.textContent="";
+    }
+  }
+}
+function loadRzp(){return new Promise((ok,no)=>{if(window.Razorpay)return ok();const sc=document.createElement("script");sc.src="https://checkout.razorpay.com/v1/checkout.js";sc.onload=ok;sc.onerror=()=>no(new Error("Could not load the card payment window. Check your internet."));document.head.appendChild(sc)})}
+async function payCard(o){
+  try{await loadRzp();new Razorpay({key:store.cfg.keyId,order_id:o.rp,name:"SmartCanteen",description:"SmartCanteen order",prefill:{name:o.customer||""},theme:{color:"#1f4e8c"},
+    handler:async r=>{try{await store.cardVerify(o.id,r);toast("Payment successful")}catch(e){toast(e.message||"Could not verify payment")}}}).open()}
+  catch(e){toast(e.message||"Card payment failed")}
+}
+async function submitUtr(){
+  const v=$("utr").value.trim();if(!/^\d{12}$/.test(v)){toast("Enter the 12-digit UTR from your UPI app");return}
+  if(orders.some(x=>x.id!==myId&&x.utr===v)){toast("That UTR was already used on another order");return}
+  try{await store.patchOrder(myId,{ps:"SUBMITTED",utr:v});$("utr").value="";toast("Submitted. Waiting for verification")}catch(e){toast(e.message||"Could not submit. Try again.")}
+}
+let cxArm=false;
+function cancelPay(b){if(!cxArm){cxArm=true;b.textContent="Confirm cancel?";setTimeout(()=>{cxArm=false;const x=$("cxPay");if(x)x.textContent="Cancel payment"},4000);return}cxArm=false;b.textContent="Cancel payment";cancelOrder(myId)}
+async function cancelOrder(id){
+  if(store.server){try{await store.patchOrder(id,{status:"CANCELLED"});toast("Order cancelled, stock restored")}catch(e){toast(e.message||"Could not cancel order")}return}
+  const o=orders.find(x=>x.id===id);if(!o||o.status==="CANCELLED"||o.status==="COMPLETED")return;
+  try{await store.patchOrder(id,{status:"CANCELLED"});
+    for(const it of o.items){const m=await store.getItem(it.id);if(m&&m.qty!=null)await store.patchItem(m.id,{qty:m.qty+it.quantity,avail:true})}
+    toast("Order "+o.token+" cancelled, stock restored")}catch(e){toast("Could not cancel order")}
+}
+
+/* ---- menu management ---- */
+function onMenu(list){
+  MENU=[...list].sort((a,b)=>(a.cat||"").localeCompare(b.cat||"")||a.name.localeCompare(b.name));
+  for(const id of Object.keys(cart)){const m=find(id);if(!m||soldOut(m)){delete cart[id];toast("An item in your cart is no longer available")}
+    else if(m.qty!=null&&cart[id]>m.qty)cart[id]=m.qty}
+  renderCats();renderMenu();renderCart();renderManage();
+}
+function renderManage(...a){}
+function openForm(...a){}
+function saveForm(...a){}
+
+/* ---- dashboard ---- */
+function onOrders(list){
+  ordersReady=true;orders=[...list].sort((a,b)=>a.time-b.time);
+  if(!myId){const mIds=mineIds();if(mIds.length)myId=mIds[mIds.length-1]}
+  const mine=orders.find(o=>o.id===myId);
+  if(mine&&!fixing){const dup=orders.find(x=>x.id!==mine.id&&x.token===mine.token&&(x.time<mine.time||(x.time===mine.time&&x.id<mine.id)));
+    if(dup){fixing=true;const mx=orders.reduce((a,o)=>Math.max(a,parseInt(String(o.token).slice(1))||100),100);
+      Promise.resolve(store.retoken(mine.id,"A"+(mx+1))).catch(()=>{}).finally(()=>{fixing=false})}}
+  if(mine){
+    if(lastStatus[mine.id]&&lastStatus[mine.id]!==mine.status)toast(`Token ${mine.token}: ${cap(mine.status)}`);
+    else if(lastPs[mine.id]&&lastPs[mine.id]!=="PAID"&&mine.ps==="PAID")toast(`Payment verified! Token ${mine.token}`);
+    lastStatus[mine.id]=mine.status;lastPs[mine.id]=mine.ps;showMine(mine);
+  }
+  renderStats();renderOrders();renderCart();renderMy();
+}
+function renderStats(...a){}
+function renderOrders(...a){}
+
+/* ---- receipt & export ---- */
+function receipt(id){
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  $("modal").innerHTML=`<div><div class="rcpt"><h3>SmartCanteen</h3><div style="text-align:center">Order Receipt</div><hr>
+   <div class="l"><span>Token</span><b>${esc(o.token)}</b></div><div class="l"><span>Date</span><span>${new Date(o.time).toLocaleString()}</span></div>
+   ${o.customer?`<div class="l"><span>Name</span><span>${esc(o.customer)}</span></div>`:""}<hr>
+   ${o.items.map(i=>`<div class="l"><span>${esc(i.name)} x${n(i.quantity)}</span><span>₹${r2(n(i.price)*n(i.quantity))}</span></div>`).join("")}<hr>
+   <div class="l"><span>Subtotal</span><span>₹${n(o.subtotal)}</span></div><div class="l"><span>GST 5%</span><span>₹${Number(o.gst).toFixed(2)}</span></div>
+   <div class="l"><b>TOTAL</b><b>₹${Number(o.total).toFixed(2)}</b></div><div class="l"><span>Paid via</span><span>${esc(o.payment||"-")}${o.ps&&o.ps!=="NA"?(o.ps==="PAID"?" ✅ PAID":" (pending)"):""}</span></div>${o.utr&&o.ps==="PAID"?`<div class="l"><span>UTR</span><span>${esc(o.utr)}</span></div>`:""}<hr>
+   <div style="text-align:center">Thank you! Visit again.</div></div>
+   <div class="noprint" style="display:flex;gap:8px;margin-top:10px;justify-content:center"><button class="b" id="prt">🖨 Print</button><button class="g" id="cls" style="background:#fff">Close</button></div></div>`;
+  $("modal").classList.remove("hidden");
+}
+function exportCsv(...a){}
+
+/* ---- events ---- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.add||d.inc){const id=d.add||d.inc,m=find(id);if(m&&m.qty!=null&&(cart[id]||0)>=m.qty)toast(`Only ${m.qty} available`);else{cart[id]=(cart[id]||0)+1;renderCart()}}
+  else if(d.dec){if(--cart[d.dec]<=0)delete cart[d.dec];renderCart()}
+  else if(d.cat){cat=d.cat;renderCats();renderMenu()}
+  else if(d.pay){pay=d.pay;renderCats()}
+  else if(d.fil){filt=d.fil;renderStats();renderOrders()}
+  else if(d.st){store.setStatus(d.id,d.st)}
+  else if(d.tog){const m=find(d.tog);if(m){const out=soldOut(m);
+    store.patchItem(m.id,out?{avail:true,qty:m.qty!=null&&m.qty<=0?null:m.qty}:{avail:false}).then(()=>toast(out?m.name+" is back in stock"+(m.qty!=null&&m.qty<=0?" (unlimited; use Edit to set a count)":""):m.name+" marked out of stock"))}}
+  else if(d.edit)openForm(find(d.edit));
+  else if(d.del){if(delArm===d.del){delArm=null;store.removeItem(d.del).then(()=>toast("Item removed"))}else{delArm=d.del;renderManage();setTimeout(()=>{if(delArm===d.del){delArm=null;renderManage()}},4000)}}
+  else if(t.id==="addNew")openForm(null);
+  else if(t.id==="fsave")saveForm();
+  else if(t.id==="fcancel")$("mform").classList.add("hidden");
+  else if(d.pv)store.patchOrder(d.pv,{ps:"PAID"}).then(()=>toast("Payment verified"));
+  else if(d.pr)store.patchOrder(d.pr,{ps:"REJECTED",utr:""}).then(()=>toast("Payment rejected, customer can resubmit"));
+  else if(d.cx)cancelOrder(d.cx);
+  else if(t.id==="utrGo")submitUtr();
+  else if(t.id==="cxPay")cancelPay(t);
+  else if(t.id==="cardGo"){const o=orders.find(x=>x.id===myId);if(o)payCard(o)}
+  else if(t.id==="regSave")saveProfile();
+  else if(d.regedit){$("rname").value=profile?profile.name:"";$("rphone").value=profile?profile.phone:"";$("reg").classList.remove("hidden")}
+  else if(t.id==="copyOtpBtn"||t.closest("#copyOtpBtn")){
+    if(currentOrderOtp){
+      try{
+        if(navigator.clipboard&&navigator.clipboard.writeText){
+          navigator.clipboard.writeText(currentOrderOtp).then(()=>toast("OTP copied to clipboard!")).catch(()=>toast(`OTP: ${currentOrderOtp}`));
+        } else {
+          toast(`OTP: ${currentOrderOtp}`);
+        }
+      }catch(_){toast(`OTP: ${currentOrderOtp}`)}
+    } else {
+      toast("OTP not available yet");
+    }
+  }
+  else if(d.paynow){const o=orders.find(x=>x.id===d.paynow);if(o){myId=o.id;try{localStorage.setItem("sc_my",myId)}catch(e){}showMine(o);showTab("tabC");$("mine").scrollIntoView({behavior:"smooth"})}}
+  else if(d.showotp||d.showqr){const o=orders.find(x=>x.id===(d.showotp||d.showqr));if(o){myId=o.id;try{localStorage.setItem("sc_my",myId)}catch(e){}showMine(o);showTab("tabC");$("mine").scrollIntoView({behavior:"smooth"})}}
+  else if(d.rc)receipt(d.rc);
+  else if(t.id==="place")placeOrder();
+  else if(t.id==="myRcpt")receipt(myId);
+  else if(t.id==="csv")exportCsv();
+  else if(t.id==="prt")window.print();
+  else if(t.id==="cls")$("modal").classList.add("hidden");
+  else if(t.id==="theme"){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"}
+  else if(["tabC","tabM"].includes(t.id))showTab(t.id);
+});
+$("q").addEventListener("input",renderMenu);
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")$("modal").classList.add("hidden")});
+renderCats();renderMenu();renderCart();initStore();
+</script>
+</body>
+</html>

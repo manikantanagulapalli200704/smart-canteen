@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartCanteen Staff</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--text:#1b2433;--muted:#667085;--line:#e4e8ef;--brand:#1f4e8c;--brand-d:#163a68;--brand-s:#e8f0fb;--ok:#127a46;--ok-s:#d9f4e5;--warn:#a85a07;--warn-s:#fdebc8;--bad:#b42318;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e131b;--card:#18202b;--text:#e8ecf2;--muted:#9aa4b5;--line:#293243;--brand:#5b92de;--brand-d:#477dc7;--brand-s:#1d2d45;--ok-s:#12392a;--warn-s:#3d2e10}}
+:root[data-theme="dark"]{--bg:#0e131b;--card:#18202b;--text:#e8ecf2;--muted:#9aa4b5;--line:#293243;--brand:#5b92de;--brand-d:#477dc7;--brand-s:#1d2d45;--ok-s:#12392a;--warn-s:#3d2e10}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
+header{background:linear-gradient(135deg,#1f4e8c,#2f6bb8);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{font-size:22px}header p{font-size:12px;opacity:.85}
+.hbtn{background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:16px}
+nav{display:flex;justify-content:center;gap:8px;padding:14px 12px 0}
+nav button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:9px 18px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600}
+nav button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+main{max-width:1050px;margin:0 auto;padding:16px 14px 40px}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{font-size:17px;margin-bottom:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+.tools input{flex:1;min-width:140px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--brand-s);border-color:var(--brand);color:var(--brand);font-weight:600}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.item .em{font-size:34px}.item .nm{font-weight:600}
+.item .ft{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px}
+.veg{display:inline-block;width:14px;height:14px;border:2px solid var(--ok);border-radius:3px;position:relative;vertical-align:middle;margin-right:5px}
+.veg::after{content:"";position:absolute;inset:2px;background:var(--ok);border-radius:50%}
+.veg.nv{border-color:var(--bad)}.veg.nv::after{background:var(--bad)}
+.muted{color:var(--muted);font-size:13px}
+button.b{background:var(--brand);color:#fff;border:none;border-radius:8px;padding:9px 15px;cursor:pointer;font-size:14px;font-weight:600}
+button.b:hover{background:var(--brand-d)}button.b:disabled{opacity:.45;cursor:not-allowed}
+button.g{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.qty{display:flex;align-items:center;gap:7px}
+.sum div{display:flex;justify-content:space-between;padding:3px 0}
+.sum .tt{font-size:18px;font-weight:700;border-top:1px dashed var(--line);margin-top:6px;padding-top:9px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+.pay{display:flex;gap:6px}.pay .chip{flex:1;text-align:center}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--line);color:var(--text)}
+.badge.RECEIVED{background:var(--brand-s);color:var(--brand)}.badge.PREPARING{background:var(--warn-s);color:var(--warn)}.badge.READY{background:var(--ok-s);color:var(--ok)}.badge.COMPLETED{opacity:.65}.badge.CANCELLED{background:#fde8e8;color:#b42318}.badge.PAYWAIT{background:var(--warn-s);color:var(--warn)}
+#qr{display:flex;justify-content:center;margin:10px 0}#qr img,#qr canvas{border:8px solid #fff;border-radius:8px;max-width:100%}.paybox{border:1px dashed var(--line);border-radius:12px;padding:12px;margin:10px 0;text-align:center}
+.token{text-align:center}.token .t{font-size:54px;font-weight:800;color:var(--brand);letter-spacing:2px;margin:4px 0}
+.steps{display:flex;justify-content:space-between;margin:16px 0 8px;position:relative}
+.steps::before{content:"";position:absolute;top:11px;left:10%;right:10%;height:3px;background:var(--line)}
+.step{flex:1;text-align:center;font-size:11px;color:var(--muted);position:relative}
+.step i{display:block;width:24px;height:24px;border-radius:50%;background:var(--line);margin:0 auto 5px;line-height:24px;font-style:normal;font-size:12px;color:var(--muted);position:relative}
+.step.done i{background:var(--brand);color:#fff}.step.done{color:var(--text);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:24px;margin-top:2px}
+.order{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.order .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.order .tk{font-size:20px;font-weight:800}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.hidden{display:none!important}
+.item.out{opacity:.55}.item.out .nm{text-decoration:line-through}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fde3e0;color:var(--bad);display:inline-block}
+.tag.low{background:var(--warn-s);color:var(--warn)}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:none}.mrow .acts{margin:0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+.fgrid label{margin:0 0 4px}
+button.g.danger{color:var(--bad);border-color:var(--bad)}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b2433;color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.rcpt{background:#fff;color:#111;border-radius:12px;padding:22px;width:100%;max-width:340px;font-family:"Courier New",monospace;font-size:13px}
+.rcpt h3{text-align:center;font-family:system-ui,sans-serif}.rcpt .l{display:flex;justify-content:space-between}.rcpt hr{border:none;border-top:1px dashed #888;margin:8px 0}
+@media print{body *{visibility:hidden}.rcpt,.rcpt *{visibility:visible}.modal{position:static;background:none}.rcpt{position:absolute;left:0;top:0}.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🍽️ SmartCanteen</h1><p>Canteen Dashboard (staff only)</p></div>
+  <button class="hbtn" id="theme" title="Toggle theme">🌓</button>
+</header>
+
+<main>
+  
+
+  
+
+  <section class="card hidden" id="staffGate" style="max-width:400px;margin:20px auto">
+    <div style="display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px">
+      <button class="chip on" id="loginTabPin" onclick="switchLoginType('pin')">Staff PIN</button>
+      <button class="chip" id="loginTabAccount" onclick="switchLoginType('account')">Account Login</button>
+    </div>
+    
+    <div id="loginSectionPin">
+      <h2>Staff Quick PIN</h2>
+      <label for="pin">Staff PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter PIN">
+      <button class="b" id="pinGo" style="width:100%;margin-top:10px">Login with PIN</button>
+    </div>
+
+    <div id="loginSectionAccount" class="hidden">
+      <h2>Manager / Staff Account</h2>
+      <label for="accUsername">Username</label>
+      <input id="accUsername" type="text" autocomplete="username" placeholder="e.g. admin_default">
+      <label for="accPassword">Password</label>
+      <input id="accPassword" type="password" autocomplete="current-password" placeholder="••••••••">
+      <button class="b" id="accGo" style="width:100%;margin-top:10px" onclick="loginWithAccount()">Login with Account</button>
+      <div style="margin-top:12px;text-align:center">
+        <a href="javascript:void(0)" onclick="openResetRequestModal()" style="font-size:12px;color:var(--brand);text-decoration:none">Forgot password? Request reset</a>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:14px;text-align:center"><a href="/">← Customer ordering page</a></p>
+  </section>
+
+  <div id="staffBar" class="hidden" style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;flex-wrap:wrap;gap:8px">
+    <div id="canteenRoleBadge" style="font-weight:600;font-size:13px"></div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <div id="canteenAdminNav" class="hidden" style="display:inline-flex;gap:4px">
+        <button class="chip on" id="navOrdersBtn" onclick="switchCanteenTab('orders')">👨‍🍳 Orders &amp; Handover</button>
+        <button class="chip" id="navMenuBtn" onclick="switchCanteenTab('menu')">🍴 Menu &amp; Stock</button>
+        <button class="chip" id="navStaffBtn" onclick="switchCanteenTab('staff')">👥 Staff Team</button>
+        <button class="chip" id="navRevenueBtn" onclick="switchCanteenTab('revenue')">📊 Revenue</button>
+        <button class="chip" id="navPasswordBtn" onclick="switchCanteenTab('password')">🔑 Password</button>
+      </div>
+      <button class="g" id="staffOut">Log out</button>
+    </div>
+  </div>
+
+  <div id="viewK" class="hidden">
+    <div id="canteenOrdersSection">
+      <div class="stats" id="stats"></div>
+      <section class="card" id="otpSection">
+        <div class="tools" style="justify-content:space-between;align-items:center">
+          <h2 style="margin:0">🔑 Verify Pickup OTP</h2>
+          <span class="badge READY">Order Handover</span>
+        </div>
+        <p class="muted" style="margin-bottom:12px">
+          Ask the student for their 6-digit pickup OTP. Enter it below to review items and verify before handover.
+        </p>
+        <div style="display:flex;gap:8px;max-width:520px;margin-bottom:12px;align-items:center;flex-wrap:wrap;">
+          <input id="staffOtpInput" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" autocomplete="off" style="font-size:20px;font-weight:700;letter-spacing:4px;text-align:center;padding:10px;width:220px;">
+          <button class="b" id="staffVerifyOtpBtn" style="white-space:nowrap;padding:10px 18px;font-weight:600;">Verify OTP</button>
+          <button class="g" id="staffClearOtpBtn" style="white-space:nowrap;padding:10px 14px;">Clear</button>
+        </div>
+        <div id="otpFeedback" class="hidden" style="margin-bottom:12px;padding:10px 14px;border-radius:8px;font-size:14px;font-weight:600;"></div>
+        <div id="verifiedOrderCard" class="card hidden" style="background:var(--bg);border:2px solid var(--brand);margin-top:10px;">
+          <div class="top" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="tk" id="vTok" style="font-size:26px;font-weight:800;color:var(--brand);">-</span>
+            <span class="badge READY" id="vStatus">Ready</span>
+          </div>
+          <div id="vCustomer" style="font-size:14px;font-weight:600;margin-bottom:6px;"></div>
+          <div id="vItems" style="margin-bottom:8px;font-size:14px;line-height:1.4;"></div>
+          <div id="vNote" class="muted" style="margin-bottom:8px;"></div>
+          <div id="vTotal" style="font-size:16px;font-weight:700;margin-bottom:10px;"></div>
+          <div id="vPaymentBanner" style="padding:10px 12px;border-radius:8px;margin-bottom:14px;font-weight:700;font-size:14px;"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="b" id="confirmHandoverBtn" style="flex:1;min-width:220px;font-size:16px;padding:12px;background:#16a34a;border-color:#16a34a;">✅ Confirm Handover &amp; Complete Order</button>
+            <button class="g" id="cancelHandoverBtn" style="padding:12px 18px;font-size:14px;">Dismiss</button>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>👨‍🍳 Live Orders</h2>
+        <div class="tools">
+          <div class="chips" id="fil" style="margin:0;flex:1"></div>
+          <button class="g" id="csv">⬇ Export CSV</button>
+        </div>
+        <div id="orders"></div>
+      </section>
+    </div>
+
+    <!-- Menu Section -->
+    <div id="canteenMenuSection">
+      <section class="card">
+        <div class="tools" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🍴 Manage Menu &amp; Stock</h2><button class="b" id="addNew">+ Add item</button></div>
+        <p class="muted" style="margin-bottom:10px">Add, edit or remove items, and mark them out of stock. Changes show to customers instantly.</p>
+        <div id="mform" class="hidden" style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px">
+          <b id="ftitle">Add item</b>
+          <div class="fgrid" style="margin-top:10px">
+            <div><label for="f-name">Item name</label><input id="f-name" maxlength="40" placeholder="e.g. Masala Dosa"></div>
+            <div><label for="f-price">Price (₹)</label><input id="f-price" type="number" min="1" step="1" placeholder="60"></div>
+            <div><label for="f-emoji">Emoji</label><input id="f-emoji" maxlength="4" placeholder="🍽️"></div>
+            <div><label for="f-cat">Category</label><input id="f-cat" list="cats-dl" maxlength="20" placeholder="Snacks"><datalist id="cats-dl"></datalist></div>
+            <div><label for="f-veg">Type</label><select id="f-veg"><option value="1">Veg</option><option value="0">Non-veg</option></select></div>
+            <div><label for="f-prep">Prep time (min)</label><input id="f-prep" type="number" min="1" placeholder="5"></div>
+            <div><label for="f-qty">Stock quantity</label><input id="f-qty" type="number" min="0" placeholder="blank = unlimited"></div>
+          </div>
+          <div class="acts" style="margin:0"><button class="b" id="fsave">Save item</button><button class="g" id="fcancel">Cancel</button></div>
+        </div>
+        <div id="manage"></div>
+      </section>
+    </div>
+
+    <!-- Staff Team Section (Canteen Admin) -->
+    <div id="canteenStaffSection" class="hidden">
+      <section class="card">
+        <div class="tools" style="justify-content:space-between;align-items:center">
+          <h2 style="margin:0">👥 Canteen Staff Team</h2>
+          <button class="b" onclick="$('staffAddForm').classList.toggle('hidden')">+ Add Staff Member</button>
+        </div>
+        <p class="muted" style="margin-bottom:12px">Manage staff accounts assigned to this canteen.</p>
+        
+        <div id="staffAddForm" class="hidden" style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px">
+          <b>Provision New Staff Member</b>
+          <div class="fgrid" style="margin-top:10px">
+            <div><label for="newStaffUser">Username *</label><input id="newStaffUser" placeholder="e.g. chef_bob"></div>
+            <div><label for="newStaffPass">Password * (min 6)</label><input id="newStaffPass" type="password" placeholder="••••••••"></div>
+            <div><label for="newStaffEmail">Email (optional)</label><input id="newStaffEmail" type="email" placeholder="bob@canteen.local"></div>
+          </div>
+          <div class="acts" style="margin-top:8px">
+            <button class="b" onclick="saveNewStaff()">Create Account</button>
+            <button class="g" onclick="$('staffAddForm').classList.add('hidden')">Cancel</button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
+            <thead>
+              <tr>
+                <th style="padding:8px;border-bottom:1px solid var(--line)">Username</th>
+                <th style="padding:8px;border-bottom:1px solid var(--line)">Email</th>
+                <th style="padding:8px;border-bottom:1px solid var(--line)">Role</th>
+                <th style="padding:8px;border-bottom:1px solid var(--line)">Status</th>
+              </tr>
+            </thead>
+            <tbody id="canteenStaffTbody">
+              <tr><td colspan="4" style="text-align:center;padding:14px;color:var(--muted)">Loading staff members...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Revenue Section (Canteen Admin) -->
+    <div id="canteenRevenueSection" class="hidden">
+      <section class="card">
+        <div class="tools" style="justify-content:space-between;align-items:center">
+          <h2 style="margin:0">📊 Canteen Revenue &amp; Performance</h2>
+          <button class="g" onclick="loadCanteenRevenue()">🔄 Refresh</button>
+        </div>
+        <div class="stats" style="margin:14px 0">
+          <div class="stat"><span class="muted">Today's Revenue</span><b id="cRevToday">₹0.00</b></div>
+          <div class="stat"><span class="muted">Total Revenue</span><b id="cRevTotal">₹0.00</b></div>
+          <div class="stat"><span class="muted">Completed Orders</span><b id="cOrdersComp">0</b></div>
+          <div class="stat"><span class="muted">Cancelled Orders</span><b id="cOrdersCanc">0</b></div>
+        </div>
+        <div style="margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:10px">
+          <b>Payment Methods Collected:</b>
+          <div style="display:flex;gap:20px;margin-top:6px;font-size:13px">
+            <div>UPI: <strong id="cPayUpi">₹0.00</strong></div>
+            <div>Cash: <strong id="cPayCash">₹0.00</strong></div>
+            <div>Card: <strong id="cPayCard">₹0.00</strong></div>
+          </div>
+        </div>
+        <h3 style="font-size:14px;margin-bottom:8px">Daily History</h3>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
+            <thead>
+              <tr>
+                <th style="padding:8px;border-bottom:1px solid var(--line)">Date</th>
+                <th style="padding:8px;border-bottom:1px solid var(--line)">Orders</th>
+                <th style="padding:8px;border-bottom:1px solid var(--line)">Completed</th>
+                <th style="padding:8px;border-bottom:1px solid var(--line)">Cancelled</th>
+                <th style="padding:8px;border-bottom:1px solid var(--line)">Revenue</th>
+              </tr>
+            </thead>
+            <tbody id="cDailyTbody">
+              <tr><td colspan="5" style="text-align:center;padding:14px;color:var(--muted)">No historical data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Password Section (Canteen Admin / Staff) -->
+    <div id="canteenPasswordSection" class="hidden">
+      <section class="card" style="max-width:440px">
+        <h2>🔑 Change Account Password</h2>
+        <div style="margin-top:10px">
+          <label for="oldPass">Current Password</label>
+          <input id="oldPass" type="password" placeholder="••••••••">
+          <label for="newPass">New Password (min 6)</label>
+          <input id="newPass" type="password" placeholder="••••••••">
+          <label for="confirmPass">Confirm New Password</label>
+          <input id="confirmPass" type="password" placeholder="••••••••">
+          <button class="b" style="width:100%;margin-top:12px" onclick="submitPasswordChange()">Update Password</button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <p class="note" id="mode"></p>
+</main>
+<div id="toast" class="hidden"></div>
+<div id="modal" class="modal hidden"></div>
+
+<script>
+const DEFAULT_MENU=[
+ {id:"m1",name:"Burger",price:50,e:"🍔",cat:"Snacks",veg:false,prep:8,avail:true,qty:null},
+ {id:"m2",name:"Veg Pizza",price:80,e:"🍕",cat:"Snacks",veg:true,prep:12,avail:true,qty:null},
+ {id:"m3",name:"Sandwich",price:40,e:"🥪",cat:"Snacks",veg:true,prep:5,avail:true,qty:null},
+ {id:"m4",name:"Samosa (2)",price:20,e:"🥟",cat:"Snacks",veg:true,prep:3,avail:true,qty:null},
+ {id:"m5",name:"Veg Fried Rice",price:70,e:"🍚",cat:"Meals",veg:true,prep:10,avail:true,qty:null},
+ {id:"m6",name:"Chicken Biryani",price:110,e:"🍛",cat:"Meals",veg:false,prep:12,avail:true,qty:null},
+ {id:"m7",name:"Tea",price:15,e:"🍵",cat:"Beverages",veg:true,prep:3,avail:true,qty:null},
+ {id:"m8",name:"Coffee",price:25,e:"☕",cat:"Beverages",veg:true,prep:3,avail:true,qty:null},
+ {id:"m9",name:"Cool Drink",price:30,e:"🥤",cat:"Beverages",veg:true,prep:1,avail:true,qty:null}
+];
+let MENU=[...DEFAULT_MENU],editId=null,delArm=null;
+const UPI_ID="9440004040@kotak811",UPI_NAME="Nagulapalli Veera Manikanta",qrKey="";
+const GST=0.05, PAYS=["UPI","Cash","Card"], STEPS=["RECEIVED","PREPARING","READY","COMPLETED"];
+let ordersReady=false,fixing=false,cart={},orders=[],myId=(()=>{try{return localStorage.getItem("sc_my")}catch(e){return null}})(),orders2=0,store=null,cat="All",pay="UPI",filt="ACTIVE",lastStatus={},lastPs={},qrDone="";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap=s=>esc(String(s||'')[0]+String(s||'').slice(1).toLowerCase());
+const n=v=>Number(v)||0, r2=v=>Math.round(n(v)*100)/100;
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(tt);tt=setTimeout(()=>t.classList.add("hidden"),2600)}
+
+/* ---- storage: shared db if available, else this browser ---- */
+function localStore(){
+  const K="smartcanteen_orders",M="smartcanteen_menu";
+  let _cb=null;
+  const bc=typeof BroadcastChannel!=="undefined"?new BroadcastChannel("smartcanteen_sync"):null;
+  const rd=()=>{try{return JSON.parse(localStorage.getItem(K)||"[]")}catch(e){return[]}};
+  const notify=t=>{try{if(bc)bc.postMessage({t})}catch(e){}};
+  const wr=l=>{try{localStorage.setItem(K,JSON.stringify(l))}catch(e){}notify("orders")};
+  const rm=()=>{try{const v=localStorage.getItem(M);return v?JSON.parse(v):DEFAULT_MENU.map(x=>({...x}))}catch(e){return DEFAULT_MENU.map(x=>({...x}))}};
+  const wm=l=>{try{localStorage.setItem(M,JSON.stringify(l))}catch(e){}onMenu(l);notify("menu")};
+  const sync=k=>{if((!k||k===K||k==="orders")&&_cb)_cb(rd());if(!k||k===M||k==="menu")onMenu(rm())};
+  window.addEventListener("storage",e=>{if(!e.key||e.key===K||e.key===M)sync(e.key)});
+  if(bc)bc.onmessage=e=>sync(e.data&&e.data.t);
+  return{shared:false,listen(cb){_cb=cb;cb(rd())},listenMenu(){onMenu(rm())},
+    async add(o){const l=rd(),mx=l.reduce((a,x)=>Math.max(a,parseInt(String(x.token).slice(1))||100),100);o={...o,token:"A"+(mx+1)};l.push(o);wr(l);onOrders(l);return o},
+    async getItem(id){return rm().find(x=>x.id===id)||null},
+    async patchOrder(id,p){const l=rd();const o=l.find(x=>x.id===id);if(o)Object.assign(o,p);wr(l);onOrders(l)},
+    async retoken(id,t){const l=rd();const o=l.find(x=>x.id===id);if(o)o.token=t;wr(l);onOrders(l)},
+    async setStatus(id,s){const l=rd();const o=l.find(x=>x.id===id);if(o)o.status=s;wr(l);onOrders(l)},
+    async saveItem(it){const l=rm();const k=l.findIndex(x=>x.id===it.id);k>=0?l[k]={...l[k],...it}:l.push(it);wm(l)},
+    async patchItem(id,p){const l=rm();const k=l.findIndex(x=>x.id===id);if(k>=0)l[k]={...l[k],...p};wm(l)},
+    async removeItem(id){wm(rm().filter(x=>x.id!==id))},
+    async verifyOtpOrder(otp){
+      const clean = String(otp||"").trim();
+      if(!/^\d{6}$/.test(clean)) throw new Error("Enter a valid 6-digit numeric OTP");
+      const l=rd();const o=l.find(x=>(x.otp===clean||x.otp_hash===clean));
+      if(!o)throw new Error("Invalid or expired OTP");
+      if(o.status==="CANCELLED")throw new Error(`Order ${o.token} was CANCELLED. Do not hand over food.`);
+      if(o.status==="COMPLETED"||o.redeemed_at)throw new Error(`Order ${o.token} was already handed over and completed.`);
+      if(o.status!=="READY")throw new Error(`Order ${o.token} is not ready yet (Current status: ${o.status}). Handover is only allowed when status is READY.`);
+      return{ok:true,valid:true,order:{...o,otp:clean}};
+    },
+    async redeemOtpOrder(otp){
+      const clean = String(otp||"").trim();
+      const l=rd();const o=l.find(x=>(x.otp===clean||x.otp_hash===clean));
+      if(!o)throw new Error("Invalid or expired OTP");
+      if(o.status==="CANCELLED")throw new Error(`Order ${o.token} was CANCELLED. Do not hand over food.`);
+      if(o.status==="COMPLETED"||o.redeemed_at)throw new Error(`Order ${o.token} was already handed over and completed.`);
+      if(o.status!=="READY")throw new Error(`Order ${o.token} is not ready yet (Current status: ${o.status}). Handover is only allowed when status is READY.`);
+      o.status="COMPLETED";o.redeemed_at=Date.now();o.redeemed_by="staff";
+      wr(l);onOrders(l);
+      return{ok:true,order:o};
+    }};
+}
+function serverStore(base="",initData=null){
+  const keys=()=>{try{return JSON.parse(localStorage.getItem("sc_keys")||"{}")}catch(e){return{}}};
+  const getTok=()=>{try{return sessionStorage.getItem("sc_st")||""}catch(e){return""}};
+  const cred=(base&&location.protocol!=="file:")?"include":"same-origin";
+  const onAuthFail=()=>{try{sessionStorage.removeItem("sc_st")}catch(e){}staff=false;applyServerRole();st.reconnect()};
+  const call=async(m,u,b,id)=>{const h={"Content-Type":"application/json"},tok=getTok();if(tok)h["x-staff-token"]=tok;if(id&&keys()[id])h["x-order-key"]=keys()[id];
+    const r=await fetch(base+u,{method:m,headers:h,credentials:cred,body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));
+    if(r.status===401){onAuthFail();throw new Error(j.error||"Staff session expired. Please log in again.")}
+    if(!r.ok)throw new Error(j.error||"Request failed");return j};
+  let es=null,rcTimer=null;
+  const st={shared:true,server:true,base,
+    listen(cb){
+      st._cb=cb;
+      if(initData){if(Array.isArray(initData.menu))onMenu(initData.menu);if(Array.isArray(initData.orders))cb(initData.orders)}
+      st.reconnect();
+      window.addEventListener("online",()=>{st.refresh();st.reconnect()});
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)st.refresh()});
+    },
+    async refresh(){
+      try{
+        const h={},tok=getTok();
+        if(tok){
+          const a=await fetch(base+"/api/staff",{headers:{"x-staff-token":tok},credentials:cred,cache:"no-store"});
+          if(a.status===401){onAuthFail();toast("Staff session expired. Please log in again.");return}
+          h["x-staff-token"]=tok;
+        }
+        const r=await fetch(base+"/api/state",{cache:"no-store",headers:h,credentials:cred});
+        if(r.ok){const d=await r.json();if(Array.isArray(d.menu))onMenu(d.menu);if(Array.isArray(d.orders)&&st._cb)st._cb(d.orders)}
+      }catch(e){}
+    },
+    reconnect(){
+      clearTimeout(rcTimer);if(es){try{es.close()}catch(e){}es=null}
+      const tok=getTok(),q=tok?"?st="+encodeURIComponent(tok):"";
+      try{
+        es=new EventSource(base+"/api/events"+q,cred==="include"?{withCredentials:true}:undefined);
+        es.onmessage=e=>{try{const d=JSON.parse(e.data);if(Array.isArray(d.menu))onMenu(d.menu);if(Array.isArray(d.orders)&&st._cb)st._cb(d.orders)}catch(_){}};
+        es.onerror=()=>{if(!es||es.readyState===EventSource.CLOSED){clearTimeout(rcTimer);rcTimer=setTimeout(()=>{st.refresh();st.reconnect()},2000)}};
+      }catch(e){rcTimer=setTimeout(()=>{st.refresh();st.reconnect()},3000)}
+    },
+    async checkAuth(){
+      try{
+        const me = await fetch(base+"/api/auth/me",{credentials:cred,cache:"no-store"}).then(r=>r.json()).catch(()=>null);
+        if(me&&me.authenticated){window._currentUser=me.user;return true}
+      }catch(_){}
+      const tok=getTok();if(!tok)return false;
+      try{const r=await fetch(base+"/api/staff",{headers:{"x-staff-token":tok},credentials:cred,cache:"no-store"});
+        if(!r.ok){try{sessionStorage.removeItem("sc_st")}catch(e){}return false}return true}catch(e){return false}
+    },
+    async login(pin){
+      const r=await fetch(base+"/api/staff",{method:"POST",headers:{"Content-Type":"application/json"},credentials:cred,body:JSON.stringify({pin})});
+      const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Wrong PIN");
+      if(j.staffToken)try{sessionStorage.setItem("sc_st",j.staffToken)}catch(e){}
+      staff=true;applyServerRole();st.reconnect();await st.refresh();return j;
+    },
+    async logout(){
+      try{await fetch(base+"/api/auth/logout",{method:"POST",credentials:cred})}catch(e){}
+      const tok=getTok();try{await fetch(base+"/api/staff/logout",{method:"POST",headers:tok?{"x-staff-token":tok}:{},credentials:cred})}catch(e){}
+      try{sessionStorage.removeItem("sc_st")}catch(e){}
+      window._currentUser=null;
+      staff=false;applyServerRole();st.reconnect();
+    },
+    listenMenu(){},
+    async add(o){const r=await call("POST","/api/orders",o);try{const k=keys();k[r.id]=r.key;localStorage.setItem("sc_keys",JSON.stringify(k))}catch(e){}return r},
+    async getItem(id){return MENU.find(x=>x.id===id)||null},
+    async patchOrder(id,p){await call("PATCH","/api/orders/"+id,p,id)},
+    async retoken(){},
+    async cardVerify(id,r){await call("POST","/api/orders/"+id+"/card-verify",r,id)},
+    async setStatus(id,s){await call("PATCH","/api/orders/"+id,{status:s})},
+    async saveItem(it){await call("PUT","/api/menu/"+it.id,it)},
+    async patchItem(id,p){await call("PATCH","/api/menu/"+id,p)},
+    async verifyOtpOrder(otp){return call("POST","/api/orders/otp-verify",{otp})},
+    async redeemOtpOrder(otp){return call("POST","/api/orders/otp-redeem",{otp})}};
+  return st;
+}
+function dbStore(db){const c=db.collection("orders"),m=db.collection("menu");let empty=true;
+  const seed=async()=>{if(!empty)return;empty=false;await Promise.all(DEFAULT_MENU.map(x=>m.doc(x.id).set(x)))};
+  return{shared:true,listen(cb){c.onSnapshot(s=>cb(s.docs.map(d=>d.data())),()=>toast("Connection problem. Please reload."))},
+    listenMenu(){m.onSnapshot(s=>{empty=s.empty;onMenu(s.empty?DEFAULT_MENU.map(x=>({...x})):s.docs.map(d=>d.data()))},()=>{})},
+    async add(o){await c.doc(o.id).set(o)},
+    async getItem(id){try{const d=await m.doc(id).get();return d.exists?d.data():null}catch(e){return null}},
+    async patchOrder(id,p){await c.doc(id).update(p)},
+    async retoken(id,t){await c.doc(id).update({token:t})},async setStatus(id,s){await c.doc(id).update({status:s})},
+    async saveItem(it){await seed();await m.doc(it.id).set(it)},
+    async patchItem(id,p){await seed();await m.doc(id).update(p)},
+    async removeItem(id){await seed();await m.doc(id).delete()}};}
+let dbh=null,U=null,uid=null,profile=null,staff=false,seenOrders=null;
+function showTab(...a){}
+const mineIds=()=>{try{return JSON.parse(localStorage.getItem("sc_mine")||"[]")}catch(e){return[]}};
+const mineAdd=id=>{try{const l=mineIds();if(!l.includes(id)){l.push(id);localStorage.setItem("sc_mine",JSON.stringify(l))}}catch(e){}};
+const ON_STAFF=location.pathname.replace(/\/+$/,"")==="/staff";
+function applyServerRole(){
+  $("staffGate").classList.toggle("hidden", staff);
+  $("staffBar").classList.toggle("hidden", !staff);
+  $("viewK").classList.toggle("hidden", !staff);
+  if(staff && window._currentUser){
+    const u = window._currentUser;
+    const badge = $("canteenRoleBadge");
+    if(badge) badge.textContent = `👤 ${esc(u.username)} (${u.role === "CANTEEN_ADMIN" ? "Canteen Admin" : "Staff"} • ${esc(u.canteenId || "default")})`;
+    const adminNav = $("canteenAdminNav");
+    if(adminNav) adminNav.classList.toggle("hidden", u.role !== "CANTEEN_ADMIN");
+  } else if(staff){
+    const badge = $("canteenRoleBadge");
+    if(badge) badge.textContent = `👤 Staff PIN Session`;
+    const adminNav = $("canteenAdminNav");
+    if(adminNav) adminNav.classList.add("hidden");
+  }
+}
+async function initUser(){
+  if(store.server){
+    const hadTok = !!(sessionStorage.getItem("sc_st"));
+    staff = await store.checkAuth();
+    applyServerRole();
+    if(hadTok && !staff) toast("Staff session expired. Please log in again.");
+    else if(staff){
+      store.reconnect();
+      await store.refresh();
+      if(window._currentUser && window._currentUser.role === "CANTEEN_ADMIN"){
+        loadCanteenStaff();
+        loadCanteenRevenue();
+      }
+    }
+  } else {
+    staff = true;
+    $("staffGate").classList.add("hidden");
+    $("staffBar").classList.add("hidden");
+    $("viewK").classList.remove("hidden");
+  }
+}
+
+function switchLoginType(type) {
+  $("loginTabPin").classList.toggle("on", type === "pin");
+  $("loginTabAccount").classList.toggle("on", type === "account");
+  $("loginSectionPin").classList.toggle("hidden", type !== "pin");
+  $("loginSectionAccount").classList.toggle("hidden", type !== "account");
+}
+
+async function loginWithAccount() {
+  const u = $("accUsername").value.trim();
+  const p = $("accPassword").value;
+  if (!u || !p) { toast("Enter username and password"); return; }
+  try {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ username: u, password: p })
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Login failed");
+    toast(`Welcome, ${j.user.username}!`);
+    window._currentUser = j.user;
+    staff = true;
+    applyServerRole();
+    if (store && store.reconnect) {
+      store.reconnect();
+      await store.refresh();
+    }
+    if (j.user.role === "CANTEEN_ADMIN") {
+      loadCanteenStaff();
+      loadCanteenRevenue();
+    }
+  } catch (err) {
+    toast(err.message || "Invalid credentials");
+  }
+}
+
+function switchCanteenTab(tab) {
+  ["Orders", "Menu", "Staff", "Revenue", "Password"].forEach(t => {
+    const btn = $(`nav${t}Btn`);
+    if (btn) btn.classList.toggle("on", t.toLowerCase() === tab.toLowerCase());
+  });
+  $("canteenOrdersSection").classList.toggle("hidden", tab !== "orders");
+  $("canteenMenuSection").classList.toggle("hidden", tab !== "menu");
+  $("canteenStaffSection").classList.toggle("hidden", tab !== "staff");
+  $("canteenRevenueSection").classList.toggle("hidden", tab !== "revenue");
+  $("canteenPasswordSection").classList.toggle("hidden", tab !== "password");
+
+  if (tab === "staff") loadCanteenStaff();
+  if (tab === "revenue") loadCanteenRevenue();
+}
+
+async function loadCanteenStaff() {
+  try {
+    const res = await fetch("/api/admin/staff", { credentials: "same-origin" }).then(r => r.json());
+    const tbody = $("canteenStaffTbody");
+    if (!tbody) return;
+    if (!res.staff || !res.staff.length) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:14px;color:var(--muted)">No staff members assigned</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = res.staff.map(u => `
+      <tr>
+        <td style="padding:8px;border-bottom:1px solid var(--line)"><strong>${esc(u.username)}</strong></td>
+        <td style="padding:8px;border-bottom:1px solid var(--line)">${esc(u.email || "-")}</td>
+        <td style="padding:8px;border-bottom:1px solid var(--line)"><span class="badge ${u.role === "CANTEEN_ADMIN" ? "PREPARING" : "READY"}">${esc(u.role)}</span></td>
+        <td style="padding:8px;border-bottom:1px solid var(--line)"><span class="badge READY">${esc(u.status || "ACTIVE")}</span></td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    toast("Failed to load staff list: " + err.message);
+  }
+}
+
+async function saveNewStaff() {
+  const u = $("newStaffUser").value.trim();
+  const p = $("newStaffPass").value;
+  const em = $("newStaffEmail").value.trim();
+  if (!u || !p || p.length < 6) {
+    toast("Username and password (min 6 chars) required");
+    return;
+  }
+  try {
+    const res = await fetch("/api/admin/staff", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ username: u, password: p, email: em, role: "STAFF" })
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Failed to create staff member");
+    toast(`Staff member ${u} created!`);
+    $("newStaffUser").value = "";
+    $("newStaffPass").value = "";
+    $("newStaffEmail").value = "";
+    $("staffAddForm").classList.add("hidden");
+    loadCanteenStaff();
+  } catch (err) {
+    toast(err.message || "Failed to create staff");
+  }
+}
+
+async function loadCanteenRevenue() {
+  try {
+    const res = await fetch("/api/admin/revenue", { credentials: "same-origin" }).then(r => r.json());
+    if (!res.ok && res.error) { toast(res.error); return; }
+    $("cRevToday").textContent = `₹${Number(res.todayRevenue || (res.revenue && res.revenue.today) || 0).toFixed(2)}`;
+    $("cRevTotal").textContent = `₹${Number(res.totalRevenue || (res.revenue && res.revenue.total) || 0).toFixed(2)}`;
+    $("cOrdersComp").textContent = res.completedOrders || (res.revenue && res.revenue.completed) || 0;
+    $("cOrdersCanc").textContent = res.cancelledOrders || (res.revenue && res.revenue.cancelled) || 0;
+
+    const pb = (res.details && res.details.paymentBreakdown) || (res.revenue && res.revenue.paymentBreakdown) || {};
+    $("cPayUpi").textContent = `₹${Number(pb.UPI || 0).toFixed(2)}`;
+    $("cPayCash").textContent = `₹${Number(pb.Cash || 0).toFixed(2)}`;
+    $("cPayCard").textContent = `₹${Number(pb.Card || 0).toFixed(2)}`;
+
+    const daily = res.dailyBreakdown || [];
+    const tbody = $("cDailyTbody");
+    if (!tbody) return;
+    if (!daily.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:14px;color:var(--muted)">No historical orders yet</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = daily.map(d => `
+      <tr>
+        <td style="padding:8px;border-bottom:1px solid var(--line)">${esc(d.date)}</td>
+        <td style="padding:8px;border-bottom:1px solid var(--line)">${d.orders}</td>
+        <td style="padding:8px;border-bottom:1px solid var(--line)">${d.completed}</td>
+        <td style="padding:8px;border-bottom:1px solid var(--line)">${d.cancelled}</td>
+        <td style="padding:8px;border-bottom:1px solid var(--line)"><strong>₹${Number(d.revenue).toFixed(2)}</strong></td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    toast("Failed to load revenue: " + err.message);
+  }
+}
+
+async function submitPasswordChange() {
+  const oldP = $("oldPass").value;
+  const newP = $("newPass").value;
+  const confP = $("confirmPass").value;
+  if (!oldP || !newP || newP.length < 6) {
+    toast("Please enter current password and new password (min 6 characters)");
+    return;
+  }
+  if (newP !== confP) {
+    toast("New passwords do not match");
+    return;
+  }
+  try {
+    const res = await fetch("/api/auth/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ oldPassword: oldP, newPassword: newP })
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Password change failed");
+    toast("Password updated successfully!");
+    $("oldPass").value = "";
+    $("newPass").value = "";
+    $("confirmPass").value = "";
+  } catch (err) {
+    toast(err.message || "Failed to update password");
+  }
+}
+
+function openResetRequestModal() {
+  const username = prompt("Enter your account username to request a password reset from the Super Administrator:");
+  if (!username) return;
+  fetch("/api/auth/password-reset-request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: username.trim() })
+  }).then(r => r.json()).then(j => {
+    alert(j.message || "Password reset request submitted. Please contact the Super Admin for your authorized one-time OTP.");
+  }).catch(() => {
+    alert("Could not submit reset request. Please check server connection.");
+  });
+}
+function renderHello(...a){}
+function saveProfile(...a){}
+function renderMy(...a){}
+async function initStore(){
+  const bases=(location.protocol==="http:"||location.protocol==="https:")?[""]:[];
+  if(location.protocol==="file:"||location.port!=="3000"){
+    if(location.hostname&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1")bases.push("http://"+location.hostname+":3000");
+    bases.push("http://localhost:3000","http://127.0.0.1:3000");
+  }
+  const tok=(()=>{try{return sessionStorage.getItem("sc_st")||""}catch(e){return""}})();
+  for(const b of bases){
+    try{
+      const c=(b&&location.protocol!=="file:")?"include":"same-origin";
+      const r=await fetch(b+"/api/state",{cache:"no-store",headers:tok?{"x-staff-token":tok}:{},credentials:c});
+      if(r.ok&&(r.headers.get("content-type")||"").includes("json")){
+        const d=await r.json();
+        if(d&&Array.isArray(d.orders)){
+          store=serverStore(b,d);
+          store.cfg=await fetch(b+"/api/config",{credentials:c}).then(x=>x.json()).catch(()=>({}));
+          break;
+        }
+      }
+    }catch(e){}
+  }
+  if(!store)try{const db=window.claude&&await window.claude.use("db");if(db){dbh=db;store=dbStore(db)}}catch(e){}
+  if(!store)store=localStore();
+  $("mode").textContent=store.server?"● Live (Server Connected): orders and menu sync in real time with customers.":store.shared?"● Live: orders and menu sync between customers and the canteen dashboard.":"⚠ Offline / Demo mode (localStorage): server unreachable — syncing across tabs in this browser only.";
+  store.listen(onOrders);store.listenMenu();
+  await initUser();
+}
+
+/* ---- menu & cart ---- */
+function renderCats(...a){}
+const find=id=>MENU.find(x=>x.id===id);
+const soldOut=m=>!m.avail||(m.qty!=null&&m.qty<=0);
+function renderMenu(...a){}
+function calc(){let sub=0,prep=0;for(const id in cart){const m=find(id);sub+=m.price*cart[id];sub=Math.round(sub*100)/100;prep=Math.max(prep,m.prep||0)}
+  const gst=Math.round(sub*GST*100)/100;return{sub,gst,total:Math.round((sub+gst)*100)/100,prep}}
+function renderCart(...a){}
+function ordersAhead(){return orders.filter(o=>o.status!=="COMPLETED"&&o.status!=="CANCELLED").length}
+
+function placeOrder(...a){}
+const unpaid=o=>(o.payment==="UPI"||!!o.rp)&&o.ps!=="PAID"&&o.status!=="CANCELLED";
+function showMine(...a){}
+function renderPay(...a){}
+function loadRzp(...a){}
+function payCard(...a){}
+function submitUtr(...a){}
+let cxArm=false;
+function cancelPay(...a){}
+async function cancelOrder(id){
+  if(store.server){try{await store.patchOrder(id,{status:"CANCELLED"});toast("Order cancelled, stock restored")}catch(e){toast(e.message||"Could not cancel order")}return}
+  const o=orders.find(x=>x.id===id);if(!o||o.status==="CANCELLED"||o.status==="COMPLETED")return;
+  try{await store.patchOrder(id,{status:"CANCELLED"});
+    for(const it of o.items){const m=await store.getItem(it.id);if(m&&m.qty!=null)await store.patchItem(m.id,{qty:m.qty+it.quantity,avail:true})}
+    toast("Order "+o.token+" cancelled, stock restored")}catch(e){toast(e.message||"Could not cancel order")}
+}
+
+/* ---- menu management ---- */
+function onMenu(list){
+  MENU=[...list].sort((a,b)=>(a.cat||"").localeCompare(b.cat||"")||a.name.localeCompare(b.name));
+  for(const id of Object.keys(cart)){const m=find(id);if(!m||soldOut(m)){delete cart[id];toast("An item in your cart is no longer available")}
+    else if(m.qty!=null&&cart[id]>m.qty)cart[id]=m.qty}
+  renderCats();renderMenu();renderCart();renderManage();
+}
+function renderManage(){
+  $("manage").innerHTML=MENU.length?MENU.map(m=>{const out=soldOut(m),id=esc(m.id);return`<div class="mrow">
+    <span>${esc(m.e||"🍽️")} <b>${esc(m.name)}</b> <span class="muted">₹${n(m.price)} · ${esc(m.cat||"")}${m.qty!=null?` · qty ${n(m.qty)}`:""}</span> ${out?'<span class="tag">Out of stock</span>':""}</span>
+    <span class="acts"><button class="g" data-tog="${id}">${out?"Mark in stock":"Mark out of stock"}</button><button class="g" data-edit="${id}">Edit</button>
+    <button class="g danger" data-del="${id}">${delArm===m.id?"Confirm delete?":"Remove"}</button></span></div>`}).join(""):'<p class="muted">No items yet. Add your first item.</p>';
+}
+function openForm(m){
+  editId=m?m.id:null;$("ftitle").textContent=m?"Edit item":"Add item";
+  $("f-name").value=m?m.name:"";$("f-price").value=m?m.price:"";$("f-emoji").value=m?m.e||"":"";$("f-cat").value=m?m.cat||"":"";
+  $("f-veg").value=m&&!m.veg?"0":"1";$("f-prep").value=m?m.prep||"":"";$("f-qty").value=m&&m.qty!=null?m.qty:"";
+  $("mform").classList.remove("hidden");$("f-name").focus();
+}
+async function saveForm(){
+  const name=$("f-name").value.trim(),price=Number($("f-price").value);
+  if(!name){toast("Enter an item name");return}
+  if(!(price>0)){toast("Enter a valid price");return}
+  const qraw=$("f-qty").value.trim(),qty=qraw===""?null:Math.max(0,Math.floor(Number(qraw)));
+  const old=editId?find(editId):null;
+  const it={id:editId||"m"+Date.now().toString(36),name,price:Math.round(price*100)/100,e:$("f-emoji").value.trim()||"🍽️",
+    cat:$("f-cat").value.trim()||"Other",veg:$("f-veg").value==="1",prep:Math.max(1,Math.floor(Number($("f-prep").value))||5),
+    qty,avail:qty!=null?(qty>0&&(old?old.avail||(old.qty!=null&&old.qty<=0):true)):(old?old.avail:true)};
+  try{await store.saveItem(it);$("mform").classList.add("hidden");toast(editId?"Item updated":"Item added")}catch(e){toast(e.message||"Could not save item")}
+}
+
+/* ---- dashboard ---- */
+function onOrders(list){
+  ordersReady=true;orders=[...list].sort((a,b)=>a.time-b.time);
+  if(seenOrders===null){
+    seenOrders=new Set(orders.map(o=>o.id));
+    for(const o of orders){lastStatus[o.id]=o.status;lastPs[o.id]=o.ps}
+  }else{
+    const fresh=orders.filter(o=>!seenOrders.has(o.id));
+    fresh.forEach(o=>seenOrders.add(o.id));
+    const utrSub=orders.find(o=>lastPs[o.id]&&lastPs[o.id]!=="SUBMITTED"&&o.ps==="SUBMITTED");
+    for(const o of orders){lastStatus[o.id]=o.status;lastPs[o.id]=o.ps}
+    if(fresh.length===1)toast(`🔔 New order ${fresh[0].token}${fresh[0].customer?" ("+fresh[0].customer+")":""} received!`);
+    else if(fresh.length>1)toast(`🔔 ${fresh.length} new orders received! Latest: ${fresh[fresh.length-1].token}`);
+    else if(utrSub)toast(`💳 UTR submitted for order ${utrSub.token} — please verify.`);
+  }
+  renderStats();renderOrders();renderCart();renderMy();
+}
+function renderStats(){
+  const today=new Date().toDateString(),t=orders.filter(o=>new Date(o.time).toDateString()===today);
+  const rev=t.filter(o=>o.status!=="CANCELLED"&&!unpaid(o)).reduce((s,o)=>s+o.total,0),act=orders.filter(o=>o.status!=="COMPLETED"&&o.status!=="CANCELLED").length,done=orders.filter(o=>o.status==="COMPLETED").length;
+  $("stats").innerHTML=[["Orders today",t.length],["Revenue today","₹"+rev.toFixed(2)],["Active orders",act],["Completed",done]].map(([a,b])=>`<div class="stat"><span class="muted">${a}</span><b>${b}</b></div>`).join("");
+  const fs=[["ACTIVE","Active"],["ALL","All"],["RECEIVED","Received"],["PREPARING","Preparing"],["PAYWAIT","Pay pending"],["READY","Ready"],["COMPLETED","Completed"]];
+  $("fil").innerHTML=fs.map(([k,l])=>`<button class="chip ${k===filt?"on":""}" data-fil="${k}">${l}</button>`).join("");
+}
+function renderOrders(){
+  const l=orders.filter(o=>filt==="ALL"||(filt==="ACTIVE"?(o.status!=="COMPLETED"&&o.status!=="CANCELLED"):filt==="PAYWAIT"?unpaid(o):o.status===filt)).reverse();
+  $("orders").innerHTML=l.length?l.map(o=>`<div class="order">
+    <div class="top"><span class="tk">${esc(o.token)}${o.customer?` <span class="muted">· ${esc(o.customer)}</span>`:""}</span><span>${unpaid(o)?`<span class="badge PAYWAIT" style="margin-right:6px">${esc(o.payment)}: ${o.ps==="SUBMITTED"?"verify payment":"awaiting payment"}</span>`:""}<span class="badge ${esc(o.status)}">${cap(o.status)}</span></span></div>
+    <div>${o.items.map(i=>`${esc(i.name)} × ${n(i.quantity)}`).join(", ")}</div>
+    ${o.note?`<div class="muted">📝 ${esc(o.note)}</div>`:""}
+    <div class="muted">₹${Number(o.total).toFixed(2)} · ${esc(o.payment||"")}${o.ps==="PAID"?" ✅ paid":""} · ${new Date(o.time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</div>
+    ${o.utr?`<div class="muted">UTR: <b>${esc(o.utr)}</b>${orders.some(x=>x.id!==o.id&&x.utr===o.utr)?" ⚠ duplicate UTR":""}</div>`:""}
+    <div class="acts">${unpaid(o)?`<button class="b" data-pv="${esc(o.id)}">✅ Verify payment</button><button class="g" data-pr="${esc(o.id)}">Reject UTR</button>`:""}${["PREPARING","READY"].map(s=>`<button class="b" data-st="${s}" data-id="${esc(o.id)}" ${o.status===s||o.status==="CANCELLED"?"disabled":""}>${cap(s)}</button>`).join("")}${o.status==="READY"?`<button class="b" data-otp-focus="${esc(o.token)}" style="background:#16a34a;border-color:#16a34a;color:#fff;">🔑 Enter Pickup OTP to Complete</button>`:""}
+    ${o.status!=="COMPLETED"&&o.status!=="CANCELLED"?`<button class="g" data-cx="${esc(o.id)}">Cancel</button>`:""}
+    <button class="g" data-rc="${esc(o.id)}">🧾 Receipt</button></div></div>`).join(""):'<p class="muted">No orders to show.</p>';
+}
+
+/* ---- receipt & export ---- */
+function receipt(id){
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  $("modal").innerHTML=`<div><div class="rcpt"><h3>SmartCanteen</h3><div style="text-align:center">Order Receipt</div><hr>
+   <div class="l"><span>Token</span><b>${esc(o.token)}</b></div><div class="l"><span>Date</span><span>${new Date(o.time).toLocaleString()}</span></div>
+   ${o.customer?`<div class="l"><span>Name</span><span>${esc(o.customer)}</span></div>`:""}<hr>
+   ${o.items.map(i=>`<div class="l"><span>${esc(i.name)} x${n(i.quantity)}</span><span>₹${r2(n(i.price)*n(i.quantity))}</span></div>`).join("")}<hr>
+   <div class="l"><span>Subtotal</span><span>₹${n(o.subtotal)}</span></div><div class="l"><span>GST 5%</span><span>₹${Number(o.gst).toFixed(2)}</span></div>
+   <div class="l"><b>TOTAL</b><b>₹${Number(o.total).toFixed(2)}</b></div><div class="l"><span>Paid via</span><span>${esc(o.payment||"-")}${o.ps&&o.ps!=="NA"?(o.ps==="PAID"?" ✅ PAID":" (pending)"):""}</span></div>${o.utr&&o.ps==="PAID"?`<div class="l"><span>UTR</span><span>${esc(o.utr)}</span></div>`:""}<hr>
+   <div style="text-align:center">Thank you! Visit again.</div></div>
+   <div class="noprint" style="display:flex;gap:8px;margin-top:10px;justify-content:center"><button class="b" id="prt">🖨 Print</button><button class="g" id="cls" style="background:#fff">Close</button></div></div>`;
+  $("modal").classList.remove("hidden");
+}
+async function exportCsv(){
+  if(!orders.length){toast("No orders to export");return}
+  const q=v=>{let t=String(v??"");if(typeof v==="string"&&/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+  const rows=[["Token","Time","Customer","Items","Subtotal","GST","Total","Payment","Pay status","UTR","Status","Note"],...orders.map(o=>[o.token,new Date(o.time).toLocaleString(),o.customer,o.items.map(i=>i.name+" x"+i.quantity).join("; "),o.subtotal,o.gst,o.total,o.payment,o.ps||"",o.utr||"",o.status,o.note])];
+  const data=rows.map(r=>r.map(q).join(",")).join("\n");
+  try{const d=window.claude&&await window.claude.use("downloads");
+    if(d){await d.save({filename:"smartcanteen-orders.csv",data});toast("CSV saved")}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/csv"}));a.download="smartcanteen-orders.csv";a.click();toast("CSV saved")}}catch(e){if(e&&e.code!=="declined")toast("Could not save file")}
+}
+
+/* ---- OTP verification & handover ---- */
+let pendingHandoverOtp = "";
+
+function clearStaffOtp() {
+  $("staffOtpInput").value = "";
+  $("verifiedOrderCard").classList.add("hidden");
+  $("otpFeedback").classList.add("hidden");
+  pendingHandoverOtp = "";
+}
+
+async function verifyStaffOtp() {
+  const feedback = $("otpFeedback");
+  const card = $("verifiedOrderCard");
+  const input = $("staffOtpInput");
+  const clean = String(input.value || "").trim();
+
+  if (!clean) {
+    feedback.classList.remove("hidden");
+    feedback.style.background = "#fde8e8";
+    feedback.style.color = "#b42318";
+    feedback.textContent = "❌ Please enter a 6-digit OTP";
+    toast("Enter a 6-digit OTP");
+    return;
+  }
+
+  if (!/^\d{6}$/.test(clean)) {
+    feedback.classList.remove("hidden");
+    feedback.style.background = "#fde8e8";
+    feedback.style.color = "#b42318";
+    feedback.textContent = "❌ OTP must be exactly 6 digits";
+    toast("OTP must be exactly 6 digits");
+    return;
+  }
+
+  feedback.classList.remove("hidden");
+  feedback.style.background = "var(--brand-s)";
+  feedback.style.color = "var(--brand)";
+  feedback.textContent = "Verifying OTP...";
+  card.classList.add("hidden");
+  pendingHandoverOtp = "";
+
+  try {
+    const res = await store.verifyOtpOrder(clean);
+    if (!res || !res.order) throw new Error("Could not verify order");
+    const o = res.order;
+    pendingHandoverOtp = clean;
+
+    feedback.style.background = "var(--ok-s)";
+    feedback.style.color = "var(--ok)";
+    feedback.textContent = `✅ Order ${o.token} verified! Review items and click Confirm Handover below.`;
+
+    $("vTok").textContent = o.token;
+    $("vStatus").textContent = cap(o.status);
+    $("vStatus").className = "badge " + o.status;
+    $("vCustomer").innerHTML = o.customer ? `👤 Customer: <b>${esc(o.customer)}</b>` : "";
+    $("vItems").innerHTML = `<b>Items to Hand Over:</b><br>` + (o.items || []).map(i => `• ${esc(i.name)} × <b>${n(i.quantity)}</b>`).join("<br>");
+    $("vNote").innerHTML = o.note ? `📝 <i>Note: ${esc(o.note)}</i>` : "";
+    $("vTotal").innerHTML = `Total Amount: <b>₹${Number(o.total).toFixed(2)}</b>`;
+
+    const payBanner = $("vPaymentBanner");
+    const isUnpaidCash = o.payment === "Cash" && o.ps !== "PAID";
+    if (isUnpaidCash) {
+      payBanner.style.background = "var(--warn-s)";
+      payBanner.style.color = "var(--warn)";
+      payBanner.innerHTML = `💵 CASH ORDER — Collect ₹${Number(o.total).toFixed(2)} at counter before handover!`;
+    } else if (o.ps === "PAID") {
+      payBanner.style.background = "var(--ok-s)";
+      payBanner.style.color = "var(--ok)";
+      payBanner.innerHTML = `✅ PAID (${esc(o.payment)}) — Hand over food to student.`;
+    } else {
+      payBanner.style.background = "var(--warn-s)";
+      payBanner.style.color = "var(--warn)";
+      payBanner.innerHTML = `⚠️ Payment status: ${esc(o.ps)} (${esc(o.payment)}) — Verify payment before handover!`;
+    }
+
+    const btn = $("confirmHandoverBtn");
+    btn.disabled = false;
+    btn.textContent = `✅ Confirm Handover & Complete Order ${o.token}`;
+
+    card.classList.remove("hidden");
+    card.scrollIntoView({ behavior: "smooth" });
+  } catch (err) {
+    feedback.style.background = "#fde8e8";
+    feedback.style.color = "#b42318";
+    const msg = (err && err.message) ? err.message : "Invalid or expired OTP";
+    feedback.textContent = "❌ " + msg;
+    toast(msg);
+  }
+}
+
+async function confirmHandover() {
+  if (!pendingHandoverOtp) {
+    toast("No verified order to hand over");
+    return;
+  }
+  const btn = $("confirmHandoverBtn");
+  btn.disabled = true;
+  btn.textContent = "Completing handover...";
+
+  const feedback = $("otpFeedback");
+  const card = $("verifiedOrderCard");
+
+  try {
+    const res = await store.redeemOtpOrder(pendingHandoverOtp);
+    const o = (res && res.order) || {};
+    const tok = o.token || $("vTok").textContent;
+
+    feedback.style.background = "var(--ok-s)";
+    feedback.style.color = "var(--ok)";
+    feedback.textContent = `🎉 Order ${tok} successfully handed over! Marked COMPLETED.`;
+    card.classList.add("hidden");
+    $("staffOtpInput").value = "";
+    pendingHandoverOtp = "";
+    toast(`Order ${tok} completed & handed over!`);
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = "✅ Confirm Handover & Complete Order";
+    feedback.style.background = "#fde8e8";
+    feedback.style.color = "#b42318";
+    feedback.textContent = "❌ " + (err.message || "Failed to confirm handover");
+    toast(err.message || "Handover failed");
+  }
+}
+
+/* ---- events ---- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.add||d.inc){const id=d.add||d.inc,m=find(id);if(m&&m.qty!=null&&(cart[id]||0)>=m.qty)toast(`Only ${m.qty} available`);else{cart[id]=(cart[id]||0)+1;renderCart()}}
+  else if(d.dec){if(--cart[d.dec]<=0)delete cart[d.dec];renderCart()}
+  else if(d.cat){cat=d.cat;renderCats();renderMenu()}
+  else if(d.pay){pay=d.pay;renderCats()}
+  else if(d.fil){filt=d.fil;renderStats();renderOrders()}
+  else if(d.otpFocus){
+    const s=$("otpSection");if(s)s.scrollIntoView({behavior:"smooth",block:"center"});
+    const inp=$("staffOtpInput");if(inp){inp.focus();inp.select()}
+    toast("Ask student for 6-digit Pickup OTP for order "+d.otpFocus);
+  }
+  else if(d.st){store.setStatus(d.id,d.st).then(()=>toast("Order status: "+cap(d.st))).catch(e=>toast(e.message||"Could not update order status"))}
+  else if(d.tog){const m=find(d.tog);if(m){const out=soldOut(m);
+    store.patchItem(m.id,out?{avail:true,qty:m.qty!=null&&m.qty<=0?null:m.qty}:{avail:false}).then(()=>toast(out?m.name+" is back in stock"+(m.qty!=null&&m.qty<=0?" (unlimited; use Edit to set a count)":""):m.name+" marked out of stock")).catch(e=>toast(e.message||"Could not update stock"))}}
+  else if(d.edit)openForm(find(d.edit));
+  else if(d.del){if(delArm===d.del){delArm=null;store.removeItem(d.del).then(()=>toast("Item removed")).catch(e=>toast(e.message||"Could not remove item"))}else{delArm=d.del;renderManage();setTimeout(()=>{if(delArm===d.del){delArm=null;renderManage()}},4000)}}
+  else if(t.id==="addNew")openForm(null);
+  else if(t.id==="fsave")saveForm();
+  else if(t.id==="fcancel")$("mform").classList.add("hidden");
+  else if(d.pv)store.patchOrder(d.pv,{ps:"PAID"}).then(()=>toast("Payment verified")).catch(e=>toast(e.message||"Could not verify payment"));
+  else if(d.pr)store.patchOrder(d.pr,{ps:"REJECTED",utr:""}).then(()=>toast("Payment rejected, customer can resubmit")).catch(e=>toast(e.message||"Could not reject payment"));
+  else if(d.cx)cancelOrder(d.cx);
+  else if(t.id==="utrGo")submitUtr();
+  else if(t.id==="cxPay")cancelPay(t);
+  else if(t.id==="pinGo"){const p=$("pin").value.trim();if(!p){toast("Enter Staff PIN");return}if(store.login)store.login(p).then(()=>{$("pin").value="";toast("Welcome, staff")}).catch(e=>toast(e.message||"Wrong PIN"))}
+  else if(t.id==="staffOut"){if(store.logout)store.logout().then(()=>toast("Logged out"))}
+  else if(t.id==="staffVerifyOtpBtn")verifyStaffOtp();
+  else if(t.id==="staffClearOtpBtn"||t.id==="cancelHandoverBtn")clearStaffOtp();
+  else if(t.id==="confirmHandoverBtn")confirmHandover();
+  else if(t.id==="cardGo"){const o=orders.find(x=>x.id===myId);if(o)payCard(o)}
+  else if(t.id==="regSave")saveProfile();
+  else if(d.regedit){$("rname").value=profile?profile.name:"";$("rphone").value=profile?profile.phone:"";$("reg").classList.remove("hidden")}
+  else if(d.paynow){const o=orders.find(x=>x.id===d.paynow);if(o){myId=o.id;try{localStorage.setItem("sc_my",myId)}catch(e){}showMine(o);showTab("tabC");$("mine").scrollIntoView({behavior:"smooth"})}}
+  else if(d.rc)receipt(d.rc);
+  else if(t.id==="place")placeOrder();
+  else if(t.id==="myRcpt")receipt(myId);
+  else if(t.id==="csv")exportCsv();
+  else if(t.id==="prt")window.print();
+  else if(t.id==="cls")$("modal").classList.add("hidden");
+  else if(t.id==="theme"){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"}
+  else if(["tabC","tabK","tabM"].includes(t.id))showTab(t.id);
+});
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("pinGo").click()});
+$("staffOtpInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("staffVerifyOtpBtn").click()});
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")$("modal").classList.add("hidden")});
+renderStats();renderOrders();initStore();
+</script>
+</body>
+</html>

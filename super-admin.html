@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartCanteen — Super Admin Platform</title>
+<style>
+:root{
+  --bg:#f3f5f9;--card:#fff;--text:#1b2433;--muted:#667085;--line:#e4e8ef;
+  --brand:#4338ca;--brand-d:#3730a3;--brand-s:#eef2ff;
+  --ok:#059669;--ok-s:#d1fae5;--warn:#d97706;--warn-s:#fef3c7;--bad:#dc2626;--bad-s:#fee2e2;
+  --shadow:0 4px 6px -1px rgba(0,0,0,0.07),0 2px 4px -2px rgba(0,0,0,0.05);
+  box-sizing:border-box;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f172a;--card:#1e293b;--text:#f8fafc;--muted:#94a3b8;--line:#334155;
+    --brand:#6366f1;--brand-d:#4f46e5;--brand-s:#1e1b4b;
+    --ok-s:#064e3b;--warn-s:#451a03;--bad-s:#450a0a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f172a;--card:#1e293b;--text:#f8fafc;--muted:#94a3b8;--line:#334155;
+  --brand:#6366f1;--brand-d:#4f46e5;--brand-s:#1e1b4b;
+  --ok-s:#064e3b;--warn-s:#451a03;--bad-s:#450a0a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5}
+
+header{background:linear-gradient(135deg,#312e81,#4338ca);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:var(--shadow)}
+header .logo{display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;font-weight:700;letter-spacing:-0.5px}
+header .tag{background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;text-transform:uppercase}
+.h-actions{display:flex;align-items:center;gap:8px}
+.hbtn{background:rgba(255,255,255,0.15);color:#fff;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;font-weight:600;transition:background .2s}
+.hbtn:hover{background:rgba(255,255,255,0.25)}
+
+nav{display:flex;gap:6px;padding:12px 18px 0;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:transparent;color:var(--muted);border:none;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap;transition:color .2s,border-color .2s}
+nav button:hover{color:var(--text)}
+nav button.on{color:var(--brand);border-bottom-color:var(--brand)}
+
+main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+.section{display:none}
+.section.active{display:block}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.stat-card .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;margin-bottom:6px}
+.stat-card .val{font-size:26px;font-weight:800;color:var(--text);letter-spacing:-0.5px}
+.stat-card .sub{font-size:12px;color:var(--muted);margin-top:4px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px;box-shadow:var(--shadow)}
+.card h2{font-size:16px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand)}
+.toolbar input{flex:1;min-width:180px}
+.toolbar select{min-width:140px}
+
+button.btn{background:var(--brand);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s}
+button.btn:hover{background:var(--brand-d)}
+button.btn-sec{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+button.btn-sec:hover{background:var(--line)}
+button.btn-danger{background:var(--bad);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+button.btn-danger:hover{opacity:.9}
+button.btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+th{background:var(--bg);padding:10px 12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);font-size:12px;text-transform:uppercase}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:rgba(0,0,0,0.015)}
+:root[data-theme="dark"] tr:hover td{background:rgba(255,255,255,0.02)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.badge-ACTIVE{background:var(--ok-s);color:var(--ok)}
+.badge-INACTIVE{background:var(--warn-s);color:var(--warn)}
+.badge-ARCHIVED{background:var(--bad-s);color:var(--bad)}
+.badge-PENDING{background:var(--warn-s);color:var(--warn)}
+.badge-AUTHORIZED{background:var(--ok-s);color:var(--ok)}
+.badge-USED{background:var(--line);color:var(--muted)}
+.badge-REJECTED{background:var(--bad-s);color:var(--bad)}
+.badge-RECEIVED{background:var(--brand-s);color:var(--brand)}
+.badge-PREPARING{background:var(--warn-s);color:var(--warn)}
+.badge-READY{background:var(--ok-s);color:var(--ok)}
+.badge-COMPLETED{background:var(--line);color:var(--text);opacity:.75}
+.badge-CANCELLED{background:var(--bad-s);color:var(--bad)}
+.badge-PAID{background:var(--ok-s);color:var(--ok)}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.form-grid{grid-template-columns:1fr}}
+.form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.form-group label{font-size:12px;font-weight:600;color:var(--muted)}
+.form-help{font-size:11px;color:var(--muted)}
+
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:999;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:540px;width:100%;box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);overflow:hidden;animation:modalIn .15s ease-out}
+@keyframes modalIn{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:scale(1)}}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-header h3{font-size:16px;font-weight:700}
+.modal-body{padding:20px;max-height:75vh;overflow-y:auto}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+
+.otp-box{background:var(--ok-s);border:2px dashed var(--ok);border-radius:12px;padding:16px;text-align:center;margin:14px 0}
+.otp-code{font-size:42px;font-weight:900;letter-spacing:6px;color:var(--ok);font-family:monospace}
+
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:10000;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;box-shadow:var(--shadow);font-size:13px;display:flex;align-items:center;gap:10px;animation:slideIn .2s}
+@keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.toast.ok{border-left:4px solid var(--ok)}
+.toast.bad{border-left:4px solid var(--bad)}
+
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.loading{text-align:center;padding:30px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- Login Overlay -->
+<div id="loginView" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:1000;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="max-width:380px;width:100%;text-align:center">
+    <div style="font-size:40px;margin-bottom:10px">🛡️</div>
+    <h2 style="justify-content:center;margin-bottom:6px">Super Admin Portal</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:20px">SmartCanteen Multi-Tenant Management</p>
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group" style="text-align:left">
+        <label>Username</label>
+        <input id="loginUsername" type="text" placeholder="superadmin" required autocomplete="username">
+      </div>
+      <div class="form-group" style="text-align:left">
+        <label>Password</label>
+        <input id="loginPassword" type="password" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+      <div id="loginError" style="display:none;color:var(--bad);background:var(--bad-s);padding:8px;border-radius:6px;font-size:12px;margin-bottom:12px"></div>
+      <button type="submit" class="btn" style="width:100%;padding:10px">Log In to Super Admin</button>
+    </form>
+    <div style="margin-top:16px;font-size:12px;color:var(--muted)">
+      Default account: <code style="background:var(--line);padding:2px 4px;border-radius:4px">superadmin</code>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <span style="font-size:22px">🛡️</span>
+    <h1>SmartCanteen</h1>
+    <span class="tag">Super Admin</span>
+  </div>
+  <div class="h-actions">
+    <span id="userBadge" style="font-size:13px;opacity:.9;margin-right:6px"></span>
+    <button class="hbtn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌓</button>
+    <button class="hbtn" onclick="handleLogout()">Log Out</button>
+  </div>
+</header>
+
+<!-- Navigation -->
+<nav id="mainNav">
+  <button class="on" onclick="switchTab('overview')">📊 Overview</button>
+  <button onclick="switchTab('canteens')">🏬 Canteens</button>
+  <button onclick="switchTab('register')">➕ Register Canteen</button>
+  <button onclick="switchTab('orders')">📋 Global Orders</button>
+  <button onclick="switchTab('reports')">📈 Revenue & Reports</button>
+  <button onclick="switchTab('resets')">🔑 Password Resets <span id="resetBadge" style="display:none" class="badge badge-PENDING">0</span></button>
+  <button onclick="switchTab('audit')">📜 Audit Logs</button>
+</nav>
+
+<!-- Main Container -->
+<main>
+  <!-- OVERVIEW TAB -->
+  <section id="tab-overview" class="section active">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Total Canteens</div>
+        <div class="val" id="stCanteensTotal">-</div>
+        <div class="sub"><span id="stCanteensActive">-</span> active</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Today's Revenue</div>
+        <div class="val" id="stRevToday">₹0.00</div>
+        <div class="sub"><span id="stOrdersToday">-</span> orders today</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Monthly Revenue</div>
+        <div class="val" id="stRevMonth">₹0.00</div>
+        <div class="sub">Across all registered canteens</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Orders Placed</div>
+        <div class="val" id="stOrdersTotal">-</div>
+        <div class="sub"><span id="stOrdersCompleted">-</span> completed</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>🏬 Canteen Performance</span>
+        <button class="btn btn-sm btn-sec" onclick="loadOverview()">🔄 Refresh</button>
+      </h2>
+      <div style="overflow-x:auto">
+        <table id="overviewTable">
+          <thead>
+            <tr>
+              <th>Canteen</th>
+              <th>Status</th>
+              <th>Orders</th>
+              <th>Revenue</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="overviewTbody">
+            <tr><td colspan="5" class="loading">Loading overview...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Security & Administrative Activity</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Action</th>
+              <th>Actor</th>
+              <th>Canteen</th>
+              <th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody id="recentActivityTbody">
+            <tr><td colspan="5" class="empty">No recent activity</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CANTEENS TAB -->
+  <section id="tab-canteens" class="section">
+    <div class="card">
+      <h2>
+        <span>Registered Canteens Management</span>
+        <button class="btn btn-sm" onclick="switchTab('register')">➕ New Canteen</button>
+      </h2>
+      <div class="toolbar">
+        <input id="canteenSearch" type="text" placeholder="Search canteens by name or ID..." oninput="filterCanteens()">
+        <select id="canteenStatusFilter" onchange="filterCanteens()">
+          <option value="">All Statuses</option>
+          <option value="ACTIVE">Active</option>
+          <option value="INACTIVE">Inactive</option>
+          <option value="ARCHIVED">Archived</option>
+        </select>
+        <button class="btn-sec btn-sm" onclick="loadCanteens()">🔄 Refresh</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Canteen Name</th>
+              <th>Contact Info</th>
+              <th>Status</th>
+              <th>Orders</th>
+              <th>Revenue</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="canteensTbody">
+            <tr><td colspan="7" class="loading">Loading canteens...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGISTER CANTEEN TAB -->
+  <section id="tab-register" class="section">
+    <div class="card" style="max-width:700px;margin:0 auto">
+      <h2>Register New Canteen & Provision Admin Account</h2>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:18px">
+        This registers an isolated canteen tenant and provisions its administrator account with secure onboarding credentials.
+      </p>
+      <form id="registerForm" onsubmit="handleRegisterCanteen(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Canteen Identifier (Slug) *</label>
+            <input id="regId" type="text" placeholder="e.g. canteen_east" required pattern="^[a-z0-9_-]{1,32}$">
+            <div class="form-help">Lowercase alphanumeric, underscores, hyphens (max 32 chars).</div>
+          </div>
+          <div class="form-group">
+            <label>Canteen Display Name *</label>
+            <input id="regName" type="text" placeholder="e.g. East Campus Food Court" required>
+          </div>
+          <div class="form-group">
+            <label>Contact Email</label>
+            <input id="regEmail" type="email" placeholder="manager@campus.edu">
+          </div>
+          <div class="form-group">
+            <label>Contact Phone</label>
+            <input id="regPhone" type="tel" placeholder="9876543210">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Campus Address / Location</label>
+          <textarea id="regAddress" rows="2" placeholder="e.g. Ground Floor, Technology Block"></textarea>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+        <h3 style="font-size:14px;font-weight:700;margin-bottom:10px">Canteen Administrator Account</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Admin Username *</label>
+            <input id="regAdminUsername" type="text" placeholder="e.g. admin_east" required>
+          </div>
+          <div class="form-group">
+            <label>Initial Password *</label>
+            <input id="regAdminPassword" type="password" placeholder="At least 6 characters" required minlength="6" value="Canteen@123456">
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn-sec" onclick="switchTab('canteens')">Cancel</button>
+          <button type="submit" class="btn">Register & Provision Canteen</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- GLOBAL ORDERS TAB -->
+  <section id="tab-orders" class="section">
+    <div class="card">
+      <h2>
+        <span>Global Multi-Canteen Order Monitoring</span>
+        <button class="btn btn-sm btn-sec" onclick="loadGlobalOrders()">🔄 Refresh</button>
+      </h2>
+      <div class="toolbar">
+        <input id="orderSearch" type="text" placeholder="Search by Token, Customer, or Order ID..." oninput="debounceLoadOrders()">
+        <select id="orderCanteenFilter" onchange="loadGlobalOrders()">
+          <option value="">All Canteens</option>
+        </select>
+        <select id="orderStatusFilter" onchange="loadGlobalOrders()">
+          <option value="">All Statuses</option>
+          <option value="RECEIVED">RECEIVED</option>
+          <option value="PREPARING">PREPARING</option>
+          <option value="READY">READY</option>
+          <option value="COMPLETED">COMPLETED</option>
+          <option value="CANCELLED">CANCELLED</option>
+        </select>
+        <select id="orderPaymentFilter" onchange="loadGlobalOrders()">
+          <option value="">All Payments</option>
+          <option value="UPI">UPI</option>
+          <option value="Cash">Cash</option>
+          <option value="Card">Card</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Canteen</th>
+              <th>Customer</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Payment</th>
+              <th>Time</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTbody">
+            <tr><td colspan="8" class="loading">Loading orders...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVENUE & REPORTS TAB -->
+  <section id="tab-reports" class="section">
+    <div class="card">
+      <h2>
+        <span>Multi-Canteen Revenue Analytics & Financial Reports</span>
+        <a id="btnDownloadCsv" href="/api/super-admin/reports/revenue/csv" target="_blank" class="btn btn-sm" style="text-decoration:none">📥 Download CSV Report</a>
+      </h2>
+      <div class="toolbar">
+        <select id="reportCanteenFilter" onchange="loadRevenueReports()">
+          <option value="">All Canteens Combined</option>
+        </select>
+        <button class="btn-sec btn-sm" onclick="loadRevenueReports()">🔄 Refresh</button>
+      </div>
+      <div class="stats-grid" style="margin-top:14px">
+        <div class="stat-card">
+          <div class="label">Total Collected Revenue</div>
+          <div class="val" id="repTotalRev">₹0.00</div>
+          <div class="sub">Excludes cancelled and uncollected orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Total Orders Handled</div>
+          <div class="val" id="repTotalOrders">-</div>
+          <div class="sub"><span id="repCompletedOrders">-</span> completed, <span id="repCancelledOrders">-</span> cancelled</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Payment Methods Distribution</div>
+          <div class="sub" style="margin-top:8px">
+            <div>UPI: <strong id="repPayUpi">₹0.00</strong></div>
+            <div>Cash: <strong id="repPayCash">₹0.00</strong></div>
+            <div>Card: <strong id="repPayCard">₹0.00</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px;margin:20px 0 10px">Revenue by Canteen</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Canteen ID</th>
+              <th>Canteen Name</th>
+              <th>Orders Handled</th>
+              <th>Completed Orders</th>
+              <th>Cancelled Orders</th>
+              <th>Collected Revenue</th>
+            </tr>
+          </thead>
+          <tbody id="repCanteenTbody">
+            <tr><td colspan="6" class="loading">Loading revenue data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PASSWORD RESETS TAB -->
+  <section id="tab-resets" class="section">
+    <div class="card">
+      <h2>
+        <span>Administrator Password Recovery Requests</span>
+        <button class="btn btn-sm btn-sec" onclick="loadPasswordResets()">🔄 Refresh</button>
+      </h2>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:14px">
+        When a canteen administrator requests a password reset, you can review and authorize it here. Authorizing generates a secure 6-digit one-time OTP valid for 15 minutes.
+      </p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Request ID</th>
+              <th>Username</th>
+              <th>Canteen</th>
+              <th>Status</th>
+              <th>Requested At</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="resetsTbody">
+            <tr><td colspan="6" class="loading">Loading requests...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUDIT LOGS TAB -->
+  <section id="tab-audit" class="section">
+    <div class="card">
+      <h2>
+        <span>Security Audit & Activity Logs</span>
+        <button class="btn btn-sm btn-sec" onclick="loadAuditLogs()">🔄 Refresh</button>
+      </h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>Actor</th>
+              <th>Role</th>
+              <th>Canteen</th>
+              <th>Details</th>
+              <th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody id="auditTbody">
+            <tr><td colspan="7" class="loading">Loading audit logs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Generic Modal -->
+<div id="genModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="genModalTitle">Modal Title</h3>
+      <button class="hbtn" style="color:var(--text)" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="genModalBody"></div>
+    <div class="modal-footer" id="genModalFooter"></div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toasts" class="toast-container"></div>
+
+<script>
+let state = {
+  user: null,
+  canteens: [],
+  globalOrders: [],
+  searchDebounceTimer: null
+};
+
+function toast(msg, type = "ok") {
+  const container = document.getElementById("toasts");
+  const el = document.createElement("div");
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${type === "ok" ? "✅" : "⚠️"}</span> <span>${msg}</span>`;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function openModal(title, bodyHtml, footerHtml = "") {
+  document.getElementById("genModalTitle").textContent = title;
+  document.getElementById("genModalBody").innerHTML = bodyHtml;
+  document.getElementById("genModalFooter").innerHTML = footerHtml;
+  document.getElementById("genModal").classList.add("show");
+}
+
+function closeModal() {
+  document.getElementById("genModal").classList.remove("show");
+}
+
+function switchTab(name) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("on"));
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  const tabBtn = Array.from(document.querySelectorAll("nav button")).find(b => b.getAttribute("onclick").includes(name));
+  if (tabBtn) tabBtn.classList.add("on");
+  const sec = document.getElementById(`tab-${name}`);
+  if (sec) sec.classList.add("active");
+
+  if (name === "overview") loadOverview();
+  if (name === "canteens") loadCanteens();
+  if (name === "orders") loadGlobalOrders();
+  if (name === "reports") loadRevenueReports();
+  if (name === "resets") loadPasswordResets();
+  if (name === "audit") loadAuditLogs();
+}
+
+async function api(path, method = "GET", body = null) {
+  const opts = {
+    method,
+    headers: { "Content-Type": "application/json" }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  const json = await res.json().catch(() => ({ error: "Network or server error" }));
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
+      if (path !== "/api/auth/login" && path !== "/api/auth/me") {
+        checkSession();
+      }
+    }
+    const err = new Error(json.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    err.json = json;
+    throw err;
+  }
+  return json;
+}
+
+async function checkSession() {
+  try {
+    const me = await api("/api/auth/me");
+    if (me.authenticated && me.role === "SUPER_ADMIN") {
+      state.user = me.user;
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("userBadge").textContent = `👤 ${me.user.username}`;
+      loadOverview();
+      loadCanteenDropdowns();
+      return true;
+    } else {
+      document.getElementById("loginView").style.display = "flex";
+      return false;
+    }
+  } catch (_) {
+    document.getElementById("loginView").style.display = "flex";
+    return false;
+  }
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById("loginUsername").value.trim();
+  const p = document.getElementById("loginPassword").value;
+  const errEl = document.getElementById("loginError");
+  errEl.style.display = "none";
+  try {
+    const res = await api("/api/auth/login", "POST", { username: u, password: p });
+    if (res.user.role !== "SUPER_ADMIN") {
+      errEl.textContent = "Access denied: Account is not a Super Administrator.";
+      errEl.style.display = "block";
+      return;
+    }
+    toast("Welcome back, Super Admin!");
+    checkSession();
+  } catch (err) {
+    errEl.textContent = err.message || "Invalid login credentials";
+    errEl.style.display = "block";
+  }
+}
+
+async function handleLogout() {
+  try {
+    await api("/api/auth/logout", "POST");
+  } catch (_) {}
+  state.user = null;
+  document.getElementById("loginView").style.display = "flex";
+  toast("Logged out successfully");
+}
+
+async function loadOverview() {
+  try {
+    const data = await api("/api/super-admin/overview");
+    const ov = data.overview;
+    document.getElementById("stCanteensTotal").textContent = ov.canteens.total;
+    document.getElementById("stCanteensActive").textContent = ov.canteens.active;
+    document.getElementById("stRevToday").textContent = `₹${Number(ov.revenue.today).toFixed(2)}`;
+    document.getElementById("stOrdersToday").textContent = ov.orders.today;
+    document.getElementById("stRevMonth").textContent = `₹${Number(ov.revenue.monthly).toFixed(2)}`;
+    document.getElementById("stOrdersTotal").textContent = ov.orders.total;
+    document.getElementById("stOrdersCompleted").textContent = ov.orders.completed;
+
+    const tbody = document.getElementById("overviewTbody");
+    if (!ov.canteenBreakdown.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty">No canteens registered yet</td></tr>`;
+    } else {
+      tbody.innerHTML = ov.canteenBreakdown.map(c => `
+        <tr>
+          <td><strong>${c.name}</strong> <span style="font-size:11px;color:var(--muted)">(${c.id})</span></td>
+          <td><span class="badge badge-${c.status}">${c.status}</span></td>
+          <td>${c.ordersCount}</td>
+          <td><strong>₹${Number(c.revenue).toFixed(2)}</strong></td>
+          <td>
+            <button class="btn-sec btn-sm" onclick="viewCanteenDetails('${c.id}')">Details</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    const actTbody = document.getElementById("recentActivityTbody");
+    if (!ov.recentActivity || !ov.recentActivity.length) {
+      actTbody.innerHTML = `<tr><td colspan="5" class="empty">No recent activity</td></tr>`;
+    } else {
+      actTbody.innerHTML = ov.recentActivity.map(l => `
+        <tr>
+          <td>${new Date(Number(l.created_at)).toLocaleString()}</td>
+          <td><code style="font-weight:600">${l.action}</code></td>
+          <td>${l.actor_id || "system"}</td>
+          <td>${l.canteen_id || "global"}</td>
+          <td>${l.ip || "-"}</td>
+        </tr>
+      `).join("");
+    }
+  } catch (err) {
+    toast("Failed to load overview: " + err.message, "bad");
+  }
+}
+
+async function loadCanteenDropdowns() {
+  try {
+    const res = await api("/api/super-admin/canteens");
+    state.canteens = res.canteens || [];
+    const ordSelect = document.getElementById("orderCanteenFilter");
+    const repSelect = document.getElementById("reportCanteenFilter");
+    const opts = state.canteens.map(c => `<option value="${c.id}">${c.name} (${c.id})</option>`).join("");
+    ordSelect.innerHTML = `<option value="">All Canteens</option>` + opts;
+    repSelect.innerHTML = `<option value="">All Canteens Combined</option>` + opts;
+  } catch (_) {}
+}
+
+async function loadCanteens() {
+  try {
+    const res = await api("/api/super-admin/canteens");
+    state.canteens = res.canteens || [];
+    renderCanteens(state.canteens);
+  } catch (err) {
+    toast("Failed to load canteens: " + err.message, "bad");
+  }
+}
+
+function filterCanteens() {
+  const search = document.getElementById("canteenSearch").value.toLowerCase().trim();
+  const status = document.getElementById("canteenStatusFilter").value;
+  let list = state.canteens;
+  if (search) {
+    list = list.filter(c => c.name.toLowerCase().includes(search) || c.id.toLowerCase().includes(search));
+  }
+  if (status) {
+    list = list.filter(c => c.status === status);
+  }
+  renderCanteens(list);
+}
+
+function renderCanteens(list) {
+  const tbody = document.getElementById("canteensTbody");
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">No matching canteens found</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(c => `
+    <tr>
+      <td><code>${c.id}</code></td>
+      <td><strong>${c.name}</strong></td>
+      <td style="font-size:12px">${c.contact_email || "-"}<br>${c.contact_phone || "-"}</td>
+      <td><span class="badge badge-${c.status}">${c.status}</span></td>
+      <td>${c.ordersCount || 0}</td>
+      <td><strong>₹${Number(c.revenue || 0).toFixed(2)}</strong></td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn-sec btn-sm" onclick="viewCanteenDetails('${c.id}')">View</button>
+          <button class="btn-sec btn-sm" onclick="openEditCanteenModal('${c.id}')">Edit</button>
+          ${c.id !== "default" && !c.is_archived ? `
+            <button class="btn-danger btn-sm" onclick="confirmArchiveCanteen('${c.id}')">Archive</button>
+          ` : ""}
+        </div>
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function viewCanteenDetails(cid) {
+  try {
+    const data = await api(`/api/super-admin/canteens/${cid}`);
+    const c = data.canteen;
+    const users = data.users || [];
+    const stats = data.stats || {};
+    openModal(
+      `Canteen: ${c.name}`,
+      `
+        <div style="font-size:13px">
+          <p style="margin-bottom:8px"><strong>Canteen Identifier:</strong> <code>${c.id}</code></p>
+          <p style="margin-bottom:8px"><strong>Status:</strong> <span class="badge badge-${c.status}">${c.status}</span></p>
+          <p style="margin-bottom:8px"><strong>Contact Email:</strong> ${c.contact_email || "N/A"}</p>
+          <p style="margin-bottom:8px"><strong>Contact Phone:</strong> ${c.contact_phone || "N/A"}</p>
+          <p style="margin-bottom:8px"><strong>Address:</strong> ${c.address || "N/A"}</p>
+          <hr style="border:none;border-top:1px solid var(--line);margin:12px 0">
+          <h4 style="margin-bottom:8px">Financial & Order Statistics</h4>
+          <p>Total Orders: <strong>${stats.ordersCount || 0}</strong></p>
+          <p>Completed Orders: <strong>${stats.completed || 0}</strong></p>
+          <p>Cancelled Orders: <strong>${stats.cancelled || 0}</strong></p>
+          <p>Collected Revenue: <strong>₹${Number(stats.revenue || 0).toFixed(2)}</strong></p>
+          <hr style="border:none;border-top:1px solid var(--line);margin:12px 0">
+          <h4 style="margin-bottom:8px">Assigned Accounts (${users.length})</h4>
+          <ul style="padding-left:18px">
+            ${users.map(u => `<li><strong>${u.username}</strong> (${u.role}) — Status: ${u.status}</li>`).join("")}
+          </ul>
+        </div>
+      `,
+      `<button class="btn" onclick="closeModal()">Close</button>`
+    );
+  } catch (err) {
+    toast("Failed to load details: " + err.message, "bad");
+  }
+}
+
+function openEditCanteenModal(cid) {
+  const c = state.canteens.find(x => x.id === cid);
+  if (!c) return;
+  openModal(
+    `Edit Canteen: ${c.name}`,
+    `
+      <form id="editCanteenForm" onsubmit="handleEditCanteenSubmit(event, '${cid}')">
+        <div class="form-group">
+          <label>Canteen Name</label>
+          <input id="editName" type="text" value="${c.name || ""}" required>
+        </div>
+        <div class="form-group">
+          <label>Contact Email</label>
+          <input id="editEmail" type="email" value="${c.contact_email || ""}">
+        </div>
+        <div class="form-group">
+          <label>Contact Phone</label>
+          <input id="editPhone" type="tel" value="${c.contact_phone || ""}">
+        </div>
+        <div class="form-group">
+          <label>Campus Address</label>
+          <textarea id="editAddress" rows="2">${c.address || ""}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Account Status</label>
+          <select id="editStatus">
+            <option value="ACTIVE" ${c.status === "ACTIVE" ? "selected" : ""}>ACTIVE</option>
+            <option value="INACTIVE" ${c.status === "INACTIVE" ? "selected" : ""}>INACTIVE</option>
+            <option value="ARCHIVED" ${c.status === "ARCHIVED" ? "selected" : ""}>ARCHIVED</option>
+          </select>
+        </div>
+      </form>
+    `,
+    `
+      <button class="btn-sec" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="document.getElementById('editCanteenForm').requestSubmit()">Save Changes</button>
+    `
+  );
+}
+
+async function handleEditCanteenSubmit(e, cid) {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById("editName").value.trim(),
+    contact_email: document.getElementById("editEmail").value.trim(),
+    contact_phone: document.getElementById("editPhone").value.trim(),
+    address: document.getElementById("editAddress").value.trim(),
+    status: document.getElementById("editStatus").value
+  };
+  try {
+    await api(`/api/super-admin/canteens/${cid}`, "PATCH", payload);
+    closeModal();
+    toast(`Canteen '${cid}' updated successfully`);
+    loadCanteens();
+  } catch (err) {
+    toast("Failed to update: " + err.message, "bad");
+  }
+}
+
+function confirmArchiveCanteen(cid) {
+  openModal(
+    `Archive Canteen '${cid}'?`,
+    `
+      <p style="color:var(--bad);font-weight:600;margin-bottom:8px">⚠️ Confirm Safe Soft-Delete / Archival</p>
+      <p style="font-size:13px;color:var(--muted)">
+        Archiving deactivates this canteen from receiving new orders. Historical financial records and past orders are strictly preserved for audit and reporting.
+      </p>
+    `,
+    `
+      <button class="btn-sec" onclick="closeModal()">Cancel</button>
+      <button class="btn-danger" onclick="executeArchiveCanteen('${cid}')">Archive Canteen</button>
+    `
+  );
+}
+
+async function executeArchiveCanteen(cid) {
+  try {
+    await api(`/api/super-admin/canteens/${cid}`, "DELETE");
+    closeModal();
+    toast(`Canteen '${cid}' safely archived`);
+    loadCanteens();
+  } catch (err) {
+    toast("Failed to archive: " + err.message, "bad");
+  }
+}
+
+async function handleRegisterCanteen(e) {
+  e.preventDefault();
+  const payload = {
+    id: document.getElementById("regId").value.trim().toLowerCase(),
+    name: document.getElementById("regName").value.trim(),
+    email: document.getElementById("regEmail").value.trim(),
+    phone: document.getElementById("regPhone").value.trim(),
+    address: document.getElementById("regAddress").value.trim(),
+    adminUsername: document.getElementById("regAdminUsername").value.trim().toLowerCase(),
+    adminPassword: document.getElementById("regAdminPassword").value
+  };
+
+  try {
+    const res = await api("/api/super-admin/canteens", "POST", payload);
+    document.getElementById("registerForm").reset();
+    toast("Canteen provisioned successfully!");
+
+    const inv = res.invitation;
+    openModal(
+      `🎉 Canteen '${res.canteen.name}' Provisioned`,
+      `
+        <p style="font-size:13px;margin-bottom:12px">Provide these onboarding credentials to the designated canteen manager:</p>
+        <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;font-family:monospace">
+          <p><strong>Canteen ID:</strong> ${res.canteen.id}</p>
+          <p><strong>Admin Username:</strong> ${res.admin.username}</p>
+          <p><strong>Initial Password:</strong> ${payload.adminPassword}</p>
+          <p><strong>Staff Portal URL:</strong> <a href="${inv.loginUrl}" target="_blank">${window.location.origin}${inv.loginUrl}</a></p>
+          <p><strong>Activation Token:</strong> ${inv.activationToken}</p>
+        </div>
+        <p style="font-size:11px;color:var(--muted);margin-top:10px">The canteen manager can log in and update their password immediately.</p>
+      `,
+      `<button class="btn" onclick="closeModal();switchTab('canteens')">Done</button>`
+    );
+  } catch (err) {
+    toast("Registration failed: " + err.message, "bad");
+  }
+}
+
+function debounceLoadOrders() {
+  clearTimeout(state.searchDebounceTimer);
+  state.searchDebounceTimer = setTimeout(loadGlobalOrders, 300);
+}
+
+async function loadGlobalOrders() {
+  const search = document.getElementById("orderSearch").value.trim();
+  const canteen = document.getElementById("orderCanteenFilter").value;
+  const status = document.getElementById("orderStatusFilter").value;
+  const payment = document.getElementById("orderPaymentFilter").value;
+
+  const params = new URLSearchParams();
+  if (search) params.append("search", search);
+  if (canteen) params.append("canteen", canteen);
+  if (status) params.append("status", status);
+  if (payment) params.append("payment", payment);
+
+  try {
+    const res = await api(`/api/super-admin/orders?${params.toString()}`);
+    state.globalOrders = res.orders || [];
+    const tbody = document.getElementById("ordersTbody");
+    if (!state.globalOrders.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty">No matching orders found</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = state.globalOrders.map(o => `
+      <tr>
+        <td><strong>${o.token || o.id}</strong></td>
+        <td><code>${o.canteenId || "default"}</code></td>
+        <td>${o.customer || "Walk-in"}</td>
+        <td><strong>₹${Number(o.total || 0).toFixed(2)}</strong></td>
+        <td><span class="badge badge-${o.status}">${o.status}</span></td>
+        <td>${o.payment} <span class="badge badge-${o.ps}">${o.ps}</span></td>
+        <td style="font-size:11px;color:var(--muted)">${new Date(Number(o.time)).toLocaleString()}</td>
+        <td>
+          <button class="btn-sec btn-sm" onclick="viewOrderDetails('${o.id}')">Inspect</button>
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    toast("Failed to load orders: " + err.message, "bad");
+  }
+}
+
+function viewOrderDetails(oid) {
+  const o = state.globalOrders.find(x => x.id === oid);
+  if (!o) return;
+  const itemsHtml = Array.isArray(o.items) ? o.items.map(i => `<li>${i.name || i.id} × ${i.quantity} (₹${Number(i.price).toFixed(2)})</li>`).join("") : "No items recorded";
+  openModal(
+    `Order Inspection: ${o.token || o.id}`,
+    `
+      <div style="font-size:13px">
+        <p><strong>Order ID:</strong> <code>${o.id}</code></p>
+        <p><strong>Canteen:</strong> ${o.canteenName || o.canteenId || "default"}</p>
+        <p><strong>Customer:</strong> ${o.customer || "Walk-in"}</p>
+        <p><strong>Customer Note:</strong> ${o.note || "None"}</p>
+        <p><strong>Status:</strong> <span class="badge badge-${o.status}">${o.status}</span></p>
+        <p><strong>Payment:</strong> ${o.payment} (<span class="badge badge-${o.ps}">${o.ps}</span>)</p>
+        <p><strong>Amount:</strong> Subtotal: ₹${Number(o.subtotal).toFixed(2)} | GST: ₹${Number(o.gst).toFixed(2)} | Total: ₹${Number(o.total).toFixed(2)}</p>
+        <p><strong>Handover / Redemption:</strong> ${o.redeemed_at ? `Completed at ${new Date(Number(o.redeemed_at)).toLocaleString()} by ${o.redeemed_by || "staff"}` : "Not yet redeemed"}</p>
+        <hr style="border:none;border-top:1px solid var(--line);margin:10px 0">
+        <h4>Ordered Items</h4>
+        <ul style="padding-left:18px;margin-top:6px">${itemsHtml}</ul>
+      </div>
+    `,
+    `<button class="btn" onclick="closeModal()">Close</button>`
+  );
+}
+
+async function loadRevenueReports() {
+  const canteen = document.getElementById("reportCanteenFilter").value;
+  const p = canteen ? `?canteen=${encodeURIComponent(canteen)}` : "";
+  try {
+    const res = await api(`/api/super-admin/reports/revenue${p}`);
+    document.getElementById("repTotalRev").textContent = `₹${Number(res.totalRevenue || 0).toFixed(2)}`;
+    document.getElementById("repTotalOrders").textContent = res.ordersCount || 0;
+    document.getElementById("repCompletedOrders").textContent = res.completedOrders || 0;
+    document.getElementById("repCancelledOrders").textContent = res.cancelledOrders || 0;
+
+    const pb = res.paymentBreakdown || {};
+    document.getElementById("repPayUpi").textContent = `₹${Number(pb.UPI || 0).toFixed(2)}`;
+    document.getElementById("repPayCash").textContent = `₹${Number(pb.Cash || 0).toFixed(2)}`;
+    document.getElementById("repPayCard").textContent = `₹${Number(pb.Card || 0).toFixed(2)}`;
+
+    const tbody = document.getElementById("repCanteenTbody");
+    const cb = res.canteenBreakdown || [];
+    if (!cb.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="empty">No revenue data available</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = cb.map(c => `
+      <tr>
+        <td><code>${c.id}</code></td>
+        <td><strong>${c.name}</strong></td>
+        <td>${c.totalOrders}</td>
+        <td>${c.completed}</td>
+        <td>${c.cancelled}</td>
+        <td><strong>₹${Number(c.revenue).toFixed(2)}</strong></td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    toast("Failed to load revenue reports: " + err.message, "bad");
+  }
+}
+
+async function loadPasswordResets() {
+  try {
+    const res = await api("/api/super-admin/password-resets");
+    const reqs = res.requests || [];
+    const pendingCount = reqs.filter(r => r.status === "PENDING").length;
+    const badge = document.getElementById("resetBadge");
+    if (pendingCount > 0) {
+      badge.textContent = pendingCount;
+      badge.style.display = "inline-block";
+    } else {
+      badge.style.display = "none";
+    }
+
+    const tbody = document.getElementById("resetsTbody");
+    if (!reqs.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="empty">No password reset requests submitted</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = reqs.map(r => `
+      <tr>
+        <td><code>${r.id}</code></td>
+        <td><strong>${r.username}</strong></td>
+        <td>${r.canteen_name || r.canteen_id || "N/A"}</td>
+        <td><span class="badge badge-${r.status}">${r.status}</span></td>
+        <td style="font-size:12px;color:var(--muted)">${new Date(Number(r.created_at)).toLocaleString()}</td>
+        <td>
+          ${r.status === "PENDING" ? `
+            <div style="display:flex;gap:4px">
+              <button class="btn btn-sm" onclick="authorizeReset('${r.id}', '${r.username}')">Authorize & OTP</button>
+              <button class="btn-danger btn-sm" onclick="rejectReset('${r.id}')">Reject</button>
+            </div>
+          ` : `<span style="font-size:11px;color:var(--muted)">Closed</span>`}
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    toast("Failed to load reset requests: " + err.message, "bad");
+  }
+}
+
+async function authorizeReset(reqId, username) {
+  try {
+    const res = await api(`/api/super-admin/password-resets/${reqId}/authorize`, "POST");
+    openModal(
+      "🔑 Reset OTP Authorized",
+      `
+        <p style="font-size:13px">Provide this one-time OTP to verified administrator <strong>${username}</strong>:</p>
+        <div class="otp-box">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px">6-DIGIT VERIFICATION OTP</div>
+          <div class="otp-code">${res.otp}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px">Expires in 15 minutes • Single-use</div>
+        </div>
+        <p style="font-size:12px;color:var(--muted)">The administrator can enter this OTP on the password reset confirmation form.</p>
+      `,
+      `<button class="btn" onclick="closeModal();loadPasswordResets()">Done</button>`
+    );
+  } catch (err) {
+    toast("Failed to authorize: " + err.message, "bad");
+  }
+}
+
+async function rejectReset(reqId) {
+  if (!confirm("Are you sure you want to reject this password reset request?")) return;
+  try {
+    await api(`/api/super-admin/password-resets/${reqId}/reject`, "POST");
+    toast("Reset request rejected");
+    loadPasswordResets();
+  } catch (err) {
+    toast("Failed to reject: " + err.message, "bad");
+  }
+}
+
+async function loadAuditLogs() {
+  try {
+    const res = await api("/api/super-admin/audit-logs");
+    const logs = res.logs || [];
+    const tbody = document.getElementById("auditTbody");
+    if (!logs.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty">No audit logs recorded</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = logs.map(l => `
+      <tr>
+        <td style="font-size:11px;color:var(--muted)">${new Date(Number(l.created_at)).toLocaleString()}</td>
+        <td><code>${l.action}</code></td>
+        <td>${l.actor_id || "system"}</td>
+        <td>${l.actor_role || "-"}</td>
+        <td>${l.canteen_id || "global"}</td>
+        <td style="font-size:12px;font-family:monospace">${l.details ? JSON.stringify(l.details) : "-"}</td>
+        <td>${l.ip || "-"}</td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    toast("Failed to load audit logs: " + err.message, "bad");
+  }
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("sc_theme", next);
+}
+
+// Init
+const savedTheme = localStorage.getItem("sc_theme");
+if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+checkSession();
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Private keys and certificates
+*.key
+*.pem
+*.p12
+*.pfx
+ssl/
+certs/
+
+# Local databases and application data
+*.sqlite
+*.sqlite3
+*.db
+data.json
+
+# Backups and temporary files
+backups/
+*.bak
+task10_prompt.txt
+upgrade_spec.txt
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+# Application secrets
+.otp-secret
+.qr-secret
+
+# Local PostgreSQL data directory
+/base/
+/global/
+/pg_wal/
+/pg_xact/
+/pg_multixact/
+/pg_subtrans/
+/pg_logical/
+/PG_VERSION
+/pg_hba.conf
+/pg_ident.conf
+/postgresql.auto.conf
+/postgresql.conf
+
+# Local archives
+*.zip
+/public/ca.crt
+*.crt
