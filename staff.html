@@ -789,7 +789,7 @@ function renderStats(){
 function renderOrders(){
   const l=orders.filter(o=>filt==="ALL"||(filt==="ACTIVE"?(o.status!=="COMPLETED"&&o.status!=="CANCELLED"):filt==="PAYWAIT"?unpaid(o):o.status===filt)).reverse();
   $("orders").innerHTML=l.length?l.map(o=>`<div class="order">
-    <div class="top"><span class="tk">${esc(o.token)}${o.customer?` <span class="muted">· ${esc(o.customer)}</span>`:""}</span><span>${unpaid(o)?`<span class="badge PAYWAIT" style="margin-right:6px">${esc(o.payment)}: ${o.ps==="SUBMITTED"?"verify payment":"awaiting payment"}</span>`:""}<span class="badge ${esc(o.status)}">${cap(o.status)}</span></span></div>
+    <div class="top"><span class="tk">${esc(o.token)}${o.customer?` <span class="muted">· ${esc(o.customer)}</span>`:""}${o.phone||o.customer_phone?` <span class="muted" style="color:var(--brand)">· 📞 ${esc(o.phone||o.customer_phone)}</span>`:""}</span><span>${unpaid(o)?`<span class="badge PAYWAIT" style="margin-right:6px">${esc(o.payment)}: ${o.ps==="SUBMITTED"?"verify payment":"awaiting payment"}</span>`:""}<span class="badge ${esc(o.status)}">${cap(o.status)}</span></span></div>
     <div>${o.items.map(i=>`${esc(i.name)} × ${n(i.quantity)}`).join(", ")}</div>
     ${o.note?`<div class="muted">📝 ${esc(o.note)}</div>`:""}
     <div class="muted">₹${Number(o.total).toFixed(2)} · ${esc(o.payment||"")}${o.ps==="PAID"?" ✅ paid":""} · ${new Date(o.time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</div>
@@ -876,7 +876,8 @@ async function verifyStaffOtp() {
     $("vTok").textContent = o.token;
     $("vStatus").textContent = cap(o.status);
     $("vStatus").className = "badge " + o.status;
-    $("vCustomer").innerHTML = o.customer ? `👤 Customer: <b>${esc(o.customer)}</b>` : "";
+    const phoneStr = (o.phone || o.customer_phone) ? ` · 📞 <b>${esc(o.phone || o.customer_phone)}</b>` : "";
+    $("vCustomer").innerHTML = o.customer ? `👤 Customer: <b>${esc(o.customer)}</b>${phoneStr}` : (phoneStr ? `📞 Phone: <b>${esc(o.phone || o.customer_phone)}</b>` : "");
     $("vItems").innerHTML = `<b>Items to Hand Over:</b><br>` + (o.items || []).map(i => `• ${esc(i.name)} × <b>${n(i.quantity)}</b>`).join("<br>");
     $("vNote").innerHTML = o.note ? `📝 <i>Note: ${esc(o.note)}</i>` : "";
     $("vTotal").innerHTML = `Total Amount: <b>₹${Number(o.total).toFixed(2)}</b>`;

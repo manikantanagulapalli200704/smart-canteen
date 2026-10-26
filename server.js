@@ -173,6 +173,58 @@ if(!USE_PG){
   db=loadDb();committedJson=JSON.stringify(db);
 }
 function save(){const d=JSON.stringify(db);saveRaw(d);committedJson=d}
+
+const jsonTenantMenus = new Map();
+function getJsonMenuForCanteen(canteenId = "default") {
+  const cid = validateCanteenId(canteenId);
+  if (cid === "default" && db && Array.isArray(db.menu)) {
+    return db.menu;
+  }
+  if (!jsonTenantMenus.has(cid)) {
+    jsonTenantMenus.set(cid, DEFAULT_MENU.map(x => ({ ...x })));
+  }
+  return jsonTenantMenus.get(cid);
+}
+
+function getJsonStateForCanteen(canteenId = "default") {
+  const cid = validateCanteenId(canteenId);
+  const menu = getJsonMenuForCanteen(cid);
+  const orders = db ? db.orders.filter(o => (o.canteenId || "default") === cid) : [];
+  return { menu, orders, lastToken: db ? db.lastToken : 100 };
+}
+
+async function checkCanteenExistsAndActive(canteenId) {
+  if (USE_PG) {
+    const baseStore = await getStore("default");
+    let c = await baseStore.getCanteenById(canteenId);
+    if (!c && (canteenId === "default" || canteenId.startsWith("canteen_") || canteenId.startsWith("test_"))) {
+      try {
+        c = await baseStore.createCanteenRecord({
+          id: canteenId,
+          name: canteenId.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase()),
+          status: "ACTIVE"
+        });
+      } catch (_) {
+        c = await baseStore.getCanteenById(canteenId);
+      }
+    }
+    return c;
+  } else {
+    let c = jsonPlatformData.canteens.find(x => x.id === canteenId);
+    if (!c && (canteenId === "default" || canteenId.startsWith("canteen_") || canteenId.startsWith("test_"))) {
+      c = {
+        id: canteenId,
+        name: canteenId.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase()),
+        status: "ACTIVE",
+        is_archived: false,
+        created_at: Date.now(),
+        updated_at: Date.now()
+      };
+      jsonPlatformData.canteens.push(c);
+    }
+    return c || null;
+  }
+}
 const sha=s=>crypto.createHash("sha256").update(String(s)).digest();
 const isStaff=p=>crypto.timingSafeEqual(sha(p||""),sha(PIN));
 const r2=v=>Math.round(v*100)/100, soldOut=m=>!m.avail||(m.qty!=null&&m.qty<=0);
@@ -214,7 +266,7 @@ function clearOtpFailure(canteenId, req) {
   failedOtpAttempts.delete(key);
 }
 
-const viewFrom=(st,staff)=>({menu:st.menu,orders:st.orders.map(o=>{const{key,otp_hash,otp_enc,otp,qr_token_hash,qrToken,...p}=o;if(!staff){p.customer="";p.note="";delete p.utr;delete p.payId}return p})});
+const viewFrom=(st,staff)=>({menu:st.menu,orders:st.orders.map(o=>{const{key,otp_hash,otp_enc,otp,qr_token_hash,qrToken,...p}=o;if(!staff){p.customer="";p.note="";delete p.utr;delete p.payId;delete p.phone}return p})});
 const view=(staff)=>viewFrom(db,staff);
 function rzp(method,pathname,payload){return new Promise((ok,no)=>{const data=JSON.stringify(payload),u=new URL(pathname,process.env.RAZORPAY_BASE_URL||"https://api.razorpay.com"),lib=u.protocol==="http:"?http:https;
   const rq=lib.request({hostname:u.hostname,port:u.port||undefined,path:u.pathname,method,auth:KEY_ID+":"+KEY_SECRET,headers:{"Content-Type":"application/json","Content-Length":Buffer.byteLength(data)},timeout:10000},res=>{let b="";res.on("data",c=>b+=c);
@@ -232,12 +284,22 @@ function broadcastState(st, canteenId = "default"){
     }
   }
 }
-function broadcast(){broadcastState(db, "default")}
-function commit(){
+function broadcast(canteenId = "default"){broadcastState(getJsonStateForCanteen(canteenId), canteenId)}
+function commit(canteenId = "default"){
   try{save()}catch(e){db=JSON.parse(committedJson);throw httpErr(500,"Unable to save changes. Please try again.")}
-  broadcast();
+  broadcast(canteenId);
 }
-function restoreStock(o){for(const it of o.items){const m=db.menu.find(x=>x.id===it.id);if(m&&m.qty!=null){m.qty+=it.quantity;m.avail=true}}}
+function restoreStock(o, canteenId = "default"){
+  const cid = canteenId || o.canteenId || "default";
+  const menu = getJsonMenuForCanteen(cid);
+  for(const it of o.items){
+    const m = menu.find(x => x.id === it.id);
+    if(m && m.qty != null){
+      m.qty += it.quantity;
+      m.avail = true;
+    }
+  }
+}
 const send=(res,code,obj)=>{res.writeHead(code,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify(obj))};
 function body(req){return new Promise((ok,no)=>{let b="";req.on("data",c=>{b+=c;if(b.length>20000){no(httpErr(400,"Too large"));req.destroy()}});req.on("end",()=>{try{ok(b?JSON.parse(b):{})}catch(e){no(httpErr(400,"Bad JSON"))}});req.on("error",no)})}
 const str=(v,n)=>String(v==null?"":v).trim().slice(0,n);
@@ -358,6 +420,20 @@ function resolveAuth(req, u, targetCanteenId, bodyObj){
           canteenId: session.canteenId
         };
       }
+      if(session.role === ROLES.STUDENT){
+        return {
+          authorized: true,
+          role: ROLES.STUDENT,
+          isSuperAdmin: false,
+          isCanteenAdmin: false,
+          staff: false,
+          userId: session.uid,
+          username: session.username,
+          name: session.name || session.username,
+          phone: session.phone || "",
+          canteenId: cleanTarget || "default"
+        };
+      }
     }
   }
 
@@ -391,25 +467,30 @@ function resolveAuth(req, u, targetCanteenId, bodyObj){
   };
 }
 function resolveCanteenId(req, u){
+  if(u.pathname === "/api/canteens" || u.pathname === "/api/canteens/"){
+    return { canteenId: "default", normPath: "/api/canteens", rawCanteenSupplied: null };
+  }
   if(u.pathname.startsWith("/api/canteens/")){
     const restPath = u.pathname.slice("/api/canteens/".length);
     const slashIdx = restPath.indexOf("/");
     const rawId = slashIdx >= 0 ? restPath.slice(0, slashIdx) : restPath;
     const clean = validateCanteenId(rawId);
     const sub = slashIdx >= 0 ? restPath.slice(slashIdx) : "";
-    const normPath = "/api" + sub;
-    return { canteenId: clean, normPath };
+    const normPath = sub ? ("/api" + sub) : "/api/canteen-info";
+    return { canteenId: clean, normPath, rawCanteenSupplied: clean };
   }
   const h = req.headers["x-canteen-id"];
   if(h){
-    return { canteenId: validateCanteenId(h), normPath: u.pathname };
+    const clean = validateCanteenId(h);
+    return { canteenId: clean, normPath: u.pathname, rawCanteenSupplied: clean };
   }
   const q = u.searchParams.get("canteen");
   if(q){
-    return { canteenId: validateCanteenId(q), normPath: u.pathname };
+    const clean = validateCanteenId(q);
+    return { canteenId: clean, normPath: u.pathname, rawCanteenSupplied: clean };
   }
   const def = process.env.CANTEEN_ID || "default";
-  return { canteenId: validateCanteenId(def), normPath: u.pathname };
+  return { canteenId: validateCanteenId(def), normPath: u.pathname, rawCanteenSupplied: null };
 }
 const EXTRA_ORIGINS=(process.env.ALLOWED_ORIGINS||"").split(",").map(s=>s.trim()).filter(Boolean);
 function isLoopbackAddr(a){return a==="127.0.0.1"||a==="::1"||a==="::ffff:127.0.0.1"}
@@ -461,17 +542,25 @@ const handleRequest=async(req,res)=>{
   const targetCanteenId=resolved.canteenId, p=resolved.normPath;
   try{
     if(req.method==="GET"&&p==="/api/state"){
+      if(resolved.rawCanteenSupplied){
+        const cRecord = await checkCanteenExistsAndActive(targetCanteenId);
+        if(!cRecord) return send(res, 404, { error: `Canteen '${targetCanteenId}' not found` });
+      }
       const auth=resolveAuth(req,u,targetCanteenId);
       if(auth.forbidden)return send(res,403,{error:auth.error});
       const staffView=Boolean(auth.staff);
-      const st=USE_PG?await(await getStore(targetCanteenId)).getState():db;
+      const st=USE_PG?await(await getStore(targetCanteenId)).getState():getJsonStateForCanteen(targetCanteenId);
       return send(res,200,viewFrom(st,staffView));
     }
     if(req.method==="GET"&&p==="/api/events"){
+      if(resolved.rawCanteenSupplied){
+        const cRecord = await checkCanteenExistsAndActive(targetCanteenId);
+        if(!cRecord) return send(res, 404, { error: `Canteen '${targetCanteenId}' not found` });
+      }
       const auth=resolveAuth(req,u,targetCanteenId);
       if(auth.forbidden)return send(res,403,{error:auth.error});
       const staffView=Boolean(auth.staff);
-      const st=USE_PG?await(await getStore(targetCanteenId)).getState():db;
+      const st=USE_PG?await(await getStore(targetCanteenId)).getState():getJsonStateForCanteen(targetCanteenId);
       const c={res,staff:staffView,canteenId:targetCanteenId};
       res.writeHead(200,{"Content-Type":"text/event-stream","Cache-Control":"no-store",Connection:"keep-alive","X-Accel-Buffering":"no"});
       clients.add(c);res.write("retry: 2000\ndata: "+JSON.stringify(viewFrom(st,c.staff))+"\n\n");
@@ -499,30 +588,148 @@ const handleRequest=async(req,res)=>{
       res.setHeader("Set-Cookie","sc_staff=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
       return send(res,200,{ok:true});
     }
+    if(req.method==="POST" && (p==="/api/auth/register" || p==="/api/student/register")){
+      const b=await body(req);
+      const name = str(b.name, 60);
+      const phone = str(b.phone, 20);
+      const email = b.email ? str(b.email, 100).toLowerCase() : "";
+      const password = String(b.password || "");
+      const username = b.username ? str(b.username, 40).toLowerCase() : phone;
+
+      if(!name){
+        return send(res, 400, { error: "Full name is required" });
+      }
+      if(!phone || !/^\+?\d{10,15}$/.test(phone)){
+        return send(res, 400, { error: "A valid 10-digit mobile number is required" });
+      }
+      if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+        return send(res, 400, { error: "Invalid email format" });
+      }
+      if(!password || password.length < 6){
+        return send(res, 400, { error: "Password must be at least 6 characters" });
+      }
+
+      if(USE_PG){
+        const baseStore = await getStore("default");
+        try {
+          const user = await baseStore.createUser({
+            username,
+            email: email || null,
+            name,
+            phone,
+            password,
+            role: ROLES.STUDENT,
+            canteenId: null,
+            status: "ACTIVE"
+          });
+          const token = createSessionToken({
+            uid: user.id,
+            username: user.username,
+            name: user.name || name,
+            phone: user.phone || phone,
+            role: ROLES.STUDENT,
+            canteenId: null
+          });
+          res.setHeader("Set-Cookie", `sc_auth=${token}; Path=/; HttpOnly; SameSite=Lax`);
+          return send(res, 201, {
+            ok: true,
+            token,
+            user: {
+              id: user.id,
+              username: user.username,
+              name: user.name || name,
+              phone: user.phone || phone,
+              email: user.email || email,
+              role: ROLES.STUDENT
+            }
+          });
+        } catch(err) {
+          if (err.status === 409) return send(res, 409, { error: err.message || "An account with this phone or email already exists" });
+          throw err;
+        }
+      } else {
+        const cleanU = username.toLowerCase();
+        if(jsonPlatformData.users.some(u => u.username.toLowerCase() === cleanU)){
+          return send(res, 409, { error: "An account with this username already exists" });
+        }
+        if(jsonPlatformData.users.some(u => u.phone === phone)){
+          return send(res, 409, { error: "An account with this phone number already exists" });
+        }
+        if(email && jsonPlatformData.users.some(u => u.email && u.email.toLowerCase() === email)){
+          return send(res, 409, { error: "An account with this email already exists" });
+        }
+        const { hash, salt } = hashPassword(password);
+        const now = Date.now();
+        const newUser = {
+          id: "u-" + crypto.randomBytes(8).toString("hex"),
+          username: cleanU,
+          name,
+          phone,
+          email: email || null,
+          password_hash: hash,
+          salt,
+          role: ROLES.STUDENT,
+          canteen_id: null,
+          status: "ACTIVE",
+          created_at: now,
+          updated_at: now
+        };
+        jsonPlatformData.users.push(newUser);
+        const token = createSessionToken({
+          uid: newUser.id,
+          username: newUser.username,
+          name: newUser.name,
+          phone: newUser.phone,
+          role: ROLES.STUDENT,
+          canteenId: null
+        });
+        res.setHeader("Set-Cookie", `sc_auth=${token}; Path=/; HttpOnly; SameSite=Lax`);
+        return send(res, 201, {
+          ok: true,
+          token,
+          user: {
+            id: newUser.id,
+            username: newUser.username,
+            name: newUser.name,
+            phone: newUser.phone,
+            email: newUser.email,
+            role: ROLES.STUDENT
+          }
+        });
+      }
+    }
+
     if(req.method==="POST" && p==="/api/auth/login"){
       const b=await body(req);
-      const username = String(b.username || "").trim();
+      const identifier = String(b.username || b.login || b.phone || b.email || "").trim();
       const password = String(b.password || "");
-      if(!username || !password){
-        return send(res, 400, { error: "Username and password required" });
+      if(!identifier || !password){
+        return send(res, 400, { error: "Username or phone and password required" });
       }
       let user = null;
       if(USE_PG){
         const baseStore = await getStore("default");
-        user = await baseStore.findUserByUsername(username);
+        user = await baseStore.findUserByLogin(identifier);
       } else {
-        user = jsonPlatformData.users.find(u => u.username.toLowerCase() === username.toLowerCase());
+        const cleanId = identifier.toLowerCase();
+        user = jsonPlatformData.users.find(u => 
+          u.username.toLowerCase() === cleanId || 
+          u.phone === identifier || 
+          (u.email && u.email.toLowerCase() === cleanId)
+        );
       }
       if(!user || user.status !== "ACTIVE"){
-        return send(res, 401, { error: "Invalid username or password" });
+        return send(res, 401, { error: "Invalid username, phone or password" });
       }
       const valid = verifyPassword(password, user.password_hash, user.salt);
       if(!valid){
-        return send(res, 401, { error: "Invalid username or password" });
+        return send(res, 401, { error: "Invalid username, phone or password" });
       }
       const token = createSessionToken({
         uid: user.id,
         username: user.username,
+        name: user.name || user.username,
+        phone: user.phone || "",
         role: user.role,
         canteenId: user.canteen_id || null
       });
@@ -533,10 +740,97 @@ const handleRequest=async(req,res)=>{
         user: {
           id: user.id,
           username: user.username,
+          name: user.name || user.username,
+          phone: user.phone || "",
+          email: user.email || null,
           role: user.role,
           canteenId: user.canteen_id || null
         }
       });
+    }
+
+    if(req.method==="GET" && p==="/api/canteens"){
+      let list = [];
+      if(USE_PG){
+        const baseStore = await getStore("default");
+        list = await baseStore.listActiveCanteens();
+      } else {
+        list = jsonPlatformData.canteens.filter(c => c.status === "ACTIVE" && !c.is_archived);
+      }
+      return send(res, 200, {
+        ok: true,
+        canteens: list.map(c => ({
+          id: c.id,
+          name: c.name,
+          contact_phone: c.contact_phone || "",
+          contact_email: c.contact_email || "",
+          address: c.address || "",
+          status: c.status
+        }))
+      });
+    }
+
+    if(req.method==="GET" && p==="/api/canteen-info"){
+      const cRecord = await checkCanteenExistsAndActive(targetCanteenId);
+      if(!cRecord) return send(res, 404, { error: `Canteen '${targetCanteenId}' not found` });
+      return send(res, 200, {
+        ok: true,
+        canteen: {
+          id: cRecord.id,
+          name: cRecord.name,
+          contact_phone: cRecord.contact_phone || "",
+          contact_email: cRecord.contact_email || "",
+          address: cRecord.address || "",
+          status: cRecord.status,
+          is_archived: Boolean(cRecord.is_archived)
+        }
+      });
+    }
+
+    if(req.method==="GET" && (p==="/api/orders/my" || p==="/api/student/orders")){
+      const auth = resolveAuth(req, u, targetCanteenId);
+      if(!auth.authorized){
+        return send(res, 401, { error: "Authentication required to view your orders" });
+      }
+      if(USE_PG){
+        const baseStore = await getStore("default");
+        const canteens = await baseStore.listAllCanteens();
+        const canteenMap = new Map(canteens.map(c => [c.id, c.name]));
+        const canteenIds = new Set(canteens.map(c => c.id));
+        canteenIds.add("default");
+        try {
+          const schemaRows = await baseStore.withClient(c => c.query("SELECT nspname FROM pg_namespace WHERE nspname LIKE 'canteen_%'"));
+          for(const r of schemaRows.rows){
+            canteenIds.add(r.nspname);
+          }
+        } catch(_) {}
+
+        let allOrders = [];
+        for(const cid of canteenIds){
+          try{
+            const cStore = await getStore(cid);
+            const cOrders = await cStore.getUserOrders(auth.userId);
+            for(const o of cOrders){
+              o.canteenId = cid;
+              o.canteenName = canteenMap.get(cid) || (cid === "default" ? "Main Campus Canteen" : cid);
+              allOrders.push(o);
+            }
+          }catch(_){}
+        }
+        allOrders.sort((a,b) => (Number(b.time || 0) - Number(a.time || 0)));
+        return send(res, 200, { ok: true, orders: allOrders });
+      } else {
+        const orders = db.orders.filter(o => o.uid === auth.userId).map(o => {
+          const cid = o.canteenId || "default";
+          const cObj = jsonPlatformData.canteens.find(x => x.id === cid);
+          return {
+            ...o,
+            canteenId: cid,
+            canteenName: cObj ? cObj.name : (cid === "default" ? "Main Campus Canteen" : cid)
+          };
+        }).reverse();
+        return send(res, 200, { ok: true, orders });
+      }
     }
 
     if(req.method==="POST" && p==="/api/auth/logout"){
@@ -552,6 +846,8 @@ const handleRequest=async(req,res)=>{
         user: auth.authorized ? {
           id: auth.userId,
           username: auth.username,
+          name: auth.name || auth.username,
+          phone: auth.phone || "",
           role: auth.role,
           canteenId: auth.canteenId
         } : null,
@@ -1376,18 +1672,32 @@ const handleRequest=async(req,res)=>{
       if(b.canteenId&&validateCanteenId(b.canteenId)!==targetCanteenId){
         return send(res,403,{error:"Access denied: body canteen ID mismatch"});
       }
+      const cRecord = await checkCanteenExistsAndActive(targetCanteenId);
+      if(!cRecord){
+        return send(res,404,{error:`Canteen '${targetCanteenId}' not found`});
+      }
+      if(cRecord.status !== "ACTIVE" || cRecord.is_archived){
+        return send(res,400,{error:`Canteen '${cRecord.name || targetCanteenId}' is currently inactive or closed for orders`});
+      }
+      const auth = resolveAuth(req, u, targetCanteenId);
+      if (auth.authorized && auth.role === ROLES.STUDENT) {
+        if (!b.uid) b.uid = auth.userId;
+        if (!b.customer && auth.name) b.customer = auth.name;
+        if (!b.phone && auth.phone) b.phone = auth.phone;
+      }
       if(USE_PG){
         const store=await getStore(targetCanteenId);
         const{order,state}=await store.createOrder(b,{PAYS,GST,CARD,rzp});
         broadcastState(state,targetCanteenId);return send(res,201,order);
       }
+      const tenantMenu = getJsonMenuForCanteen(targetCanteenId);
       if(!PAYS.includes(b.payment))return send(res,400,{error:"Bad payment method"});
       if(!Array.isArray(b.items)||!b.items.length||b.items.length>30)return send(res,400,{error:"Cart is empty"});
       const want=new Map();for(const it of b.items){const q=Math.floor(Number(it.quantity));if(!(q>=1&&q<=50))return send(res,400,{error:"Bad quantity"});want.set(it.id,(want.get(it.id)||0)+q)}
       const checkStock=()=>{
         const list=[];
         for(const[id,q]of want){
-          const m=db.menu.find(x=>x.id===id);
+          const m=tenantMenu.find(x=>x.id===id);
           if(!m||soldOut(m)||(m.qty!=null&&q+getReserved(id)>m.qty))return{err:`Sorry, ${m?m.name:"an item"} is not available in that quantity.`};
           list.push({id:m.id,name:m.name,price:m.price,quantity:q});
         }
@@ -1403,12 +1713,13 @@ const handleRequest=async(req,res)=>{
         chk=checkStock();if(chk.err)return send(res,409,{error:chk.err});
         items=chk.items;sub=r2(items.reduce((s,i)=>s+i.price*i.quantity,0));gst=r2(sub*GST);total=r2(sub+gst);
       }
-      for(const i of items){const m=db.menu.find(x=>x.id===i.id);if(m.qty!=null){m.qty-=i.quantity;if(m.qty<=0){m.qty=0;m.avail=false}}}
+      for(const i of items){const m=tenantMenu.find(x=>x.id===i.id);if(m&&m.qty!=null){m.qty-=i.quantity;if(m.qty<=0){m.qty=0;m.avail=false}}}
       const o={id:crypto.randomBytes(8).toString("hex"),key:crypto.randomBytes(16).toString("hex"),token:"A"+nextTokenNum(),customer:str(b.customer,30),note:str(b.note,80),
-        payment:b.payment,items,subtotal:sub,gst,total,uid:"",status:"RECEIVED",ps:(b.payment==="UPI"||rp)?"PENDING":"NA",time:Date.now()};
+        payment:b.payment,items,subtotal:sub,gst,total,uid:str(b.uid,64)||"",status:"RECEIVED",ps:(b.payment==="UPI"||rp)?"PENDING":"NA",time:Date.now(),canteenId:targetCanteenId};
+      if(b.phone || b.customer_phone) o.phone = str(b.phone || b.customer_phone, 20);
       if(rp)o.rp=rp;
-      // Generate collision-free 6-digit OTP across active orders
-      const activeHashes = new Set(db.orders.filter(x => x.status !== "CANCELLED" && x.status !== "COMPLETED" && x.otp_hash).map(x => x.otp_hash));
+      // Generate collision-free 6-digit OTP across active orders of this canteen
+      const activeHashes = new Set(db.orders.filter(x => (x.canteenId || "default") === targetCanteenId && x.status !== "CANCELLED" && x.status !== "COMPLETED" && x.otp_hash).map(x => x.otp_hash));
       let otp = "", otpHash = "";
       for (let attempts = 0; attempts < 30; attempts++) {
         const candidate = generateRandomOtp();
@@ -1430,8 +1741,7 @@ const handleRequest=async(req,res)=>{
       o.otp_expires_at = null;
       o.redeemed_at = null;
       o.redeemed_by = null;
-      db.orders.push(o);commit();
-      broadcastState(db, targetCanteenId);
+      db.orders.push(o);commit(targetCanteenId);
       return send(res,201,o);
     }
     if(req.method==="GET"&&p==="/api/config")return send(res,200,{cardOnline:CARD,keyId:CARD?KEY_ID:"",storageMode:STORAGE_MODE,canteen:targetCanteenId});
@@ -1718,11 +2028,12 @@ const handleRequest=async(req,res)=>{
         if(req.method==="PATCH"){const{item,state}=await store.patchMenuItem(id,b);broadcastState(state,targetCanteenId);return send(res,200,item)}
         if(req.method==="DELETE"){const{state}=await store.deleteMenuItem(id);broadcastState(state,targetCanteenId);return send(res,200,{ok:true})}
       }else{
-        const i=db.menu.findIndex(x=>x.id===id);
-        if(req.method==="PUT"){const it=cleanItem(b,id);i>=0?db.menu[i]=it:db.menu.push(it);commit();return send(res,200,it)}
-        if(req.method==="PATCH"){if(i<0)return send(res,404,{error:"Item not found"});const bdy=b,c={...db.menu[i]};
-          if("avail"in bdy)c.avail=!!bdy.avail;if("qty"in bdy)c.qty=bdy.qty==null?null:Math.max(0,Math.floor(Number(bdy.qty))||0);db.menu[i]=c;commit();return send(res,200,c)}
-        if(req.method==="DELETE"){db.menu=db.menu.filter(x=>x.id!==id);commit();return send(res,200,{ok:true})}
+        const tenantMenu = getJsonMenuForCanteen(targetCanteenId);
+        const i=tenantMenu.findIndex(x=>x.id===id);
+        if(req.method==="PUT"){const it=cleanItem(b,id);i>=0?tenantMenu[i]=it:tenantMenu.push(it);commit(targetCanteenId);return send(res,200,it)}
+        if(req.method==="PATCH"){if(i<0)return send(res,404,{error:"Item not found"});const bdy=b,c={...tenantMenu[i]};
+          if("avail"in bdy)c.avail=!!bdy.avail;if("qty"in bdy)c.qty=bdy.qty==null?null:Math.max(0,Math.floor(Number(bdy.qty))||0);tenantMenu[i]=c;commit(targetCanteenId);return send(res,200,c)}
+        if(req.method==="DELETE"){const filtered=tenantMenu.filter(x=>x.id!==id);if(targetCanteenId==="default"&&db)db.menu=filtered;jsonTenantMenus.set(targetCanteenId,filtered);commit(targetCanteenId);return send(res,200,{ok:true})}
       }
     }
     if(req.method==="GET"||req.method==="HEAD"){

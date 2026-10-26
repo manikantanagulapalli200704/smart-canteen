@@ -1328,6 +1328,330 @@ async function stopServer(s) {
     assert(auditRes.json.logs.some(l => l.action === "CANTEEN_ARCHIVED"), "CANTEEN_ARCHIVED logged");
     console.log("  PASS: Super Admin Platform, Registration, Global Reports & Password Recovery fully verified.");
 
+    // =========================================================================
+    // TEST 10: Complete Multi-Canteen Platform Upgrade (18 Section 11 Requirements)
+    // =========================================================================
+    console.log("\n[Test 10] Testing Complete Multi-Canteen Platform Upgrade (18 Section 11 Requirements)...");
+
+    // 1. Student Registration & Authentication Flow
+    console.log("  [Req 1] Student registration & authentication flow...");
+    const regPooja = await req(portPg, "POST", "/api/auth/register", {
+      name: "Pooja Sharma",
+      phone: "9876543299",
+      password: "StudentPassword@1",
+      email: "pooja@college.edu"
+    });
+    assert.strictEqual(regPooja.status, 201, "Student registered with 201");
+    assert(regPooja.json.token, "JWT token returned upon registration");
+    assert.strictEqual(regPooja.json.user.role, "STUDENT", "Role is STUDENT");
+    assert.strictEqual(regPooja.json.user.name, "Pooja Sharma", "Name matches");
+    assert.strictEqual(regPooja.json.user.phone, "9876543299", "Phone matches");
+    const sToken = regPooja.json.token;
+    const sUid = regPooja.json.user.id;
+
+    // Login with phone number
+    const loginPhone = await req(portPg, "POST", "/api/auth/login", {
+      username: "9876543299",
+      password: "StudentPassword@1"
+    });
+    assert.strictEqual(loginPhone.status, 200, "Student login with phone number succeeds (200)");
+    assert(loginPhone.json.token, "Token returned on phone login");
+
+    // Login with email
+    const loginEmail = await req(portPg, "POST", "/api/auth/login", {
+      username: "pooja@college.edu",
+      password: "StudentPassword@1"
+    });
+    assert.strictEqual(loginEmail.status, 200, "Student login with email succeeds (200)");
+
+    // Session inspection via /api/auth/me
+    const meRes = await req(portPg, "GET", "/api/auth/me", undefined, { Authorization: `Bearer ${sToken}` });
+    assert.strictEqual(meRes.status, 200);
+    assert.strictEqual(meRes.json.authenticated, true);
+    assert.strictEqual(meRes.json.user.role, "STUDENT");
+    assert.strictEqual(meRes.json.user.phone, "9876543299");
+
+    // 2. Duplicate Phone / Email / Username Rejection (409)
+    console.log("  [Req 2] Duplicate phone, email, and validation rejection (409/400)...");
+    const dupPhone = await req(portPg, "POST", "/api/auth/register", {
+      name: "Duplicate Phone",
+      phone: "9876543299",
+      password: "Password@123"
+    });
+    assert.strictEqual(dupPhone.status, 409, "Duplicate phone rejected with 409");
+
+    const dupEmail = await req(portPg, "POST", "/api/auth/register", {
+      name: "Duplicate Email",
+      phone: "9876543298",
+      email: "pooja@college.edu",
+      password: "Password@123"
+    });
+    assert.strictEqual(dupEmail.status, 409, "Duplicate email rejected with 409");
+
+    const badPhone = await req(portPg, "POST", "/api/auth/register", {
+      name: "Invalid Phone",
+      phone: "12345",
+      password: "Password@123"
+    });
+    assert.strictEqual(badPhone.status, 400, "Invalid 10-digit phone rejected with 400");
+
+    const badPass = await req(portPg, "POST", "/api/auth/register", {
+      name: "Short Pass",
+      phone: "9876543297",
+      password: "123"
+    });
+    assert.strictEqual(badPass.status, 400, "Short password (<6) rejected with 400");
+
+    // 3. Active Canteens Listing via GET /api/canteens
+    console.log("  [Req 3] Active canteens listing via GET /api/canteens (inactive/archived omitted)...");
+    const canteensListRes = await req(portPg, "GET", "/api/canteens");
+    assert.strictEqual(canteensListRes.status, 200, "GET /api/canteens returns 200");
+    assert(Array.isArray(canteensListRes.json.canteens), "Returns canteens array");
+    assert(canteensListRes.json.canteens.some(c => c.id === "default" && c.status === "ACTIVE"), "Default active canteen present");
+    assert(!canteensListRes.json.canteens.some(c => c.id === "canteen_north"), "Archived canteen_north omitted from public list");
+
+    // 4. Student Ordering from Canteen A
+    console.log("  [Req 4] Student ordering from Canteen A (uid and phone attached)...");
+    const orderInA = await req(portPg, "POST", `/api/canteens/${cA}/orders`, {
+      customer: "Pooja Sharma",
+      phone: "9876543299",
+      payment: "Cash",
+      items: [{ id: "m1", quantity: 1 }]
+    }, { Authorization: `Bearer ${sToken}` });
+    assert.strictEqual(orderInA.status, 201, "Order created in Canteen A with 201");
+    assert(/^A\d+$/.test(orderInA.json.token), "Token generated in Canteen A");
+    assert.strictEqual(orderInA.json.phone, "9876543299", "Student contact phone attached");
+    assert.strictEqual(orderInA.json.uid, sUid, "Student uid attached");
+    const tokInA = orderInA.json.token;
+
+    // 5. Student Ordering from Canteen B
+    console.log("  [Req 5] Student ordering from Canteen B (isolated sequence & cross-canteen history)...");
+    const orderInB = await req(portPg, "POST", `/api/canteens/${cB}/orders`, {
+      customer: "Pooja Sharma",
+      phone: "9876543299",
+      payment: "Cash",
+      items: [{ id: "m2", quantity: 1 }]
+    }, { Authorization: `Bearer ${sToken}` });
+    assert.strictEqual(orderInB.status, 201, "Order created in Canteen B with 201");
+    assert.strictEqual(orderInB.json.phone, "9876543299", "Student contact phone attached");
+    assert.strictEqual(orderInB.json.uid, sUid, "Student uid attached");
+
+    // Verify Student "My Orders" cross-canteen tracking
+    const myOrdersRes = await req(portPg, "GET", "/api/orders/my", undefined, { Authorization: `Bearer ${sToken}` });
+    assert.strictEqual(myOrdersRes.status, 200, "GET /api/orders/my returns 200");
+    assert(Array.isArray(myOrdersRes.json.orders), "Returns student orders array");
+    assert(myOrdersRes.json.orders.some(o => o.id === orderInA.json.id), "Canteen A order present in student history");
+    assert(myOrdersRes.json.orders.some(o => o.id === orderInB.json.id), "Canteen B order present in student history");
+
+    // 6. Independent Menus, Prices, and Stock
+    console.log("  [Req 6] Independent menus, prices, and stock (Idli ₹30 in A vs ₹45 in B)...");
+    const putIdliA = await req(portPg, "PUT", `/api/canteens/${cA}/menu/item_idli`, {
+      id: "item_idli",
+      name: "Steamed Idli (2 pcs)",
+      price: 30,
+      cat: "Breakfast",
+      veg: true,
+      prep: 5,
+      qty: 10,
+      avail: true
+    }, { "x-staff-token": tokA });
+    assert.strictEqual(putIdliA.status, 200, "Item created in Canteen A (₹30)");
+
+    const putIdliB = await req(portPg, "PUT", `/api/canteens/${cB}/menu/item_idli`, {
+      id: "item_idli",
+      name: "Ghee Podi Idli (2 pcs)",
+      price: 45,
+      cat: "Breakfast",
+      veg: true,
+      prep: 5,
+      qty: 10,
+      avail: true
+    }, { "x-staff-token": tokB });
+    assert.strictEqual(putIdliB.status, 200, "Item created in Canteen B (₹45)");
+
+    const order2Idli = await req(portPg, "POST", `/api/canteens/${cA}/orders`, {
+      payment: "Cash",
+      items: [{ id: "item_idli", name: "Steamed Idli (2 pcs)", price: 30, quantity: 2 }]
+    }, { Authorization: `Bearer ${sToken}` });
+    assert.strictEqual(order2Idli.status, 201, "Ordered 2 Idli in Canteen A");
+    assert.strictEqual(order2Idli.json.subtotal, 60, "Subtotal is 60");
+
+    const stateA = await req(portPg, "GET", `/api/canteens/${cA}/state`, undefined, { "x-staff-token": tokA });
+    const idliInA = stateA.json.menu.find(m => m.id === "item_idli");
+    assert.strictEqual(idliInA.qty, 8, "Canteen A stock decremented to 8");
+
+    const stateB = await req(portPg, "GET", `/api/canteens/${cB}/state`, undefined, { "x-staff-token": tokB });
+    const idliInB = stateB.json.menu.find(m => m.id === "item_idli");
+    assert.strictEqual(idliInB.qty, 10, "Canteen B stock remained 10 (unaffected)");
+    assert.strictEqual(idliInB.price, 45, "Canteen B price remains ₹45");
+
+    // 7. Orders Appear Only on Correct Staff Dashboard
+    console.log("  [Req 7] Orders appear only on correct staff dashboard...");
+    assert(stateA.json.orders.some(o => o.id === orderInA.json.id), "Canteen A dashboard shows Canteen A order");
+    assert(!stateA.json.orders.some(o => o.id === orderInB.json.id), "Canteen A dashboard does NOT show Canteen B order");
+    assert(stateB.json.orders.some(o => o.id === orderInB.json.id), "Canteen B dashboard shows Canteen B order");
+    assert(!stateB.json.orders.some(o => o.id === orderInA.json.id), "Canteen B dashboard does NOT show Canteen A order");
+
+    // 8. Staff A Denied Access to Canteen B (403)
+    console.log("  [Req 8] Staff A denied access to Canteen B (403)...");
+    const staffACheckB = await req(portPg, "GET", `/api/canteens/${cB}/state`, undefined, { "x-staff-token": tokA });
+    assert.strictEqual(staffACheckB.status, 403, "Staff A accessing Canteen B state returns 403");
+
+    const staffAPatchB = await req(portPg, "PATCH", `/api/canteens/${cB}/orders/${orderInB.json.id}`, { status: "READY" }, { "x-staff-token": tokA });
+    assert.strictEqual(staffAPatchB.status, 403, "Staff A patching Canteen B order returns 403");
+
+    // 9. Unauthorized Menu/Stock Modifications Rejected
+    console.log("  [Req 9] Unauthorized menu/stock modifications rejected (401/403)...");
+    const unauthMenu = await req(portPg, "PUT", `/api/canteens/${cA}/menu/hacked`, { name: "Hacked", price: 1 });
+    assert(unauthMenu.status === 401 || unauthMenu.status === 403, "Unauthenticated menu modification rejected");
+
+    const studentMenu = await req(portPg, "PUT", `/api/canteens/${cA}/menu/hacked`, { name: "Hacked", price: 1 }, { Authorization: `Bearer ${sToken}` });
+    assert(studentMenu.status === 401 || studentMenu.status === 403, "Student role cannot modify menu");
+
+    // 10. Inactive and Archived Canteens Reject New Orders (400)
+    console.log("  [Req 10] Inactive and archived canteens reject new orders (400)...");
+    const orderArchived = await req(portPg, "POST", "/api/canteens/canteen_north/orders", {
+      payment: "Cash",
+      items: [{ id: "m1", quantity: 1 }]
+    }, { Authorization: `Bearer ${sToken}` });
+    assert.strictEqual(orderArchived.status, 400, "Archived canteen rejects new orders with 400");
+
+    await req(portPg, "PATCH", `/api/super-admin/canteens/${cB}`, { status: "INACTIVE" }, { Authorization: `Bearer ${saToken}` });
+    const orderInactive = await req(portPg, "POST", `/api/canteens/${cB}/orders`, {
+      payment: "Cash",
+      items: [{ id: "m2", quantity: 1 }]
+    }, { Authorization: `Bearer ${sToken}` });
+    assert.strictEqual(orderInactive.status, 400, "Inactive canteen rejects new orders with 400");
+    await req(portPg, "PATCH", `/api/super-admin/canteens/${cB}`, { status: "ACTIVE" }, { Authorization: `Bearer ${saToken}` });
+
+    // 11. Stock Correctness Under Concurrent Orders
+    console.log("  [Req 11] Stock correctness under concurrent orders...");
+    await req(portPg, "PUT", `/api/canteens/${cA}/menu/m_conc`, {
+      id: "m_conc",
+      name: "Limited Cupcake",
+      price: 25,
+      qty: 2,
+      avail: true
+    }, { "x-staff-token": tokA });
+
+    const concResults = await Promise.all([
+      req(portPg, "POST", `/api/canteens/${cA}/orders`, { payment: "Cash", items: [{ id: "m_conc", quantity: 1 }] }),
+      req(portPg, "POST", `/api/canteens/${cA}/orders`, { payment: "Cash", items: [{ id: "m_conc", quantity: 1 }] }),
+      req(portPg, "POST", `/api/canteens/${cA}/orders`, { payment: "Cash", items: [{ id: "m_conc", quantity: 1 }] }),
+      req(portPg, "POST", `/api/canteens/${cA}/orders`, { payment: "Cash", items: [{ id: "m_conc", quantity: 1 }] })
+    ]);
+    const succConc = concResults.filter(r => r.status === 201).length;
+    const failConc = concResults.filter(r => r.status === 409 || r.status === 400).length;
+    assert.strictEqual(succConc, 2, "Exactly 2 concurrent orders succeeded");
+    assert.strictEqual(failConc, 2, "Remaining concurrent orders rejected with 409/400 (out of stock)");
+
+    const stConc = await req(portPg, "GET", `/api/canteens/${cA}/state`, undefined, { "x-staff-token": tokA });
+    const mConcItem = stConc.json.menu.find(m => m.id === "m_conc");
+    assert.strictEqual(mConcItem.qty, 0, "Stock reached exactly 0 without overselling");
+
+    // 12. Cancellation Restores Stock Exactly Once
+    console.log("  [Req 12] Cancellation restores stock exactly once...");
+    const orderToCancel = await req(portPg, "POST", `/api/canteens/${cA}/orders`, {
+      payment: "Cash",
+      items: [{ id: "item_idli", quantity: 1 }]
+    }, { Authorization: `Bearer ${sToken}` });
+    assert.strictEqual(orderToCancel.status, 201);
+    const stBeforeCancel = await req(portPg, "GET", `/api/canteens/${cA}/state`, undefined, { "x-staff-token": tokA });
+    assert.strictEqual(stBeforeCancel.json.menu.find(m => m.id === "item_idli").qty, 7, "Stock decremented to 7");
+
+    const cancelRes = await req(portPg, "PATCH", `/api/canteens/${cA}/orders/${orderToCancel.json.id}`, { status: "CANCELLED" }, { "x-staff-token": tokA });
+    assert.strictEqual(cancelRes.status, 200, "Order cancelled successfully");
+
+    const stAfterCancel = await req(portPg, "GET", `/api/canteens/${cA}/state`, undefined, { "x-staff-token": tokA });
+    assert.strictEqual(stAfterCancel.json.menu.find(m => m.id === "item_idli").qty, 8, "Stock restored to 8");
+
+    await req(portPg, "PATCH", `/api/canteens/${cA}/orders/${orderToCancel.json.id}`, { status: "CANCELLED" }, { "x-staff-token": tokA });
+    const stAfterRepeat = await req(portPg, "GET", `/api/canteens/${cA}/state`, undefined, { "x-staff-token": tokA });
+    assert.strictEqual(stAfterRepeat.json.menu.find(m => m.id === "item_idli").qty, 8, "Stock NOT restored twice (idempotent)");
+
+    // 13. Order-Token Uniqueness Within Canteen Scope
+    console.log("  [Req 13] Order-token uniqueness within canteen scope...");
+    const oA2 = await req(portPg, "POST", `/api/canteens/${cA}/orders`, { payment: "Cash", items: [{ id: "m1", quantity: 1 }] });
+    assert.strictEqual(oA2.status, 201);
+    assert(oA2.json.token !== tokInA, "Tokens unique within Canteen A");
+
+    // 14. Payment and OTP Verification Isolation
+    console.log("  [Req 14] Payment and OTP verification isolation...");
+    const orderForOtp = await req(portPg, "POST", `/api/canteens/${cA}/orders`, {
+      payment: "Cash",
+      items: [{ id: "m1", quantity: 1 }]
+    }, { Authorization: `Bearer ${sToken}` });
+    assert.strictEqual(orderForOtp.status, 201);
+    const otpA = orderForOtp.json.otp;
+    assert(/^\d{6}$/.test(otpA), "Valid 6-digit OTP generated for Canteen A order");
+
+    await req(portPg, "PATCH", `/api/canteens/${cA}/orders/${orderForOtp.json.id}`, { status: "READY" }, { "x-staff-token": tokA });
+
+    // Staff B attempting to verify Canteen A OTP on Canteen A endpoint -> 403 Forbidden
+    const crossStaffVerify = await req(portPg, "POST", `/api/canteens/${cA}/orders/otp-verify`, { otp: otpA }, { "x-staff-token": tokB });
+    assert(crossStaffVerify.status === 403 || crossStaffVerify.status === 401, "Staff B token on Canteen A endpoint rejected with 403");
+
+    // Staff B attempting to verify Canteen A OTP on Canteen B endpoint -> rejected (404/429/400)
+    const staffBVerify = await req(portPg, "POST", `/api/canteens/${cB}/orders/otp-verify`, { otp: otpA }, { "x-staff-token": tokB });
+    assert([400, 404, 429].includes(staffBVerify.status), "Foreign OTP on Canteen B endpoint rejected (404/429/400)");
+
+    const staffAVerify = await req(portPg, "POST", `/api/canteens/${cA}/orders/otp-verify`, { otp: otpA }, { "x-staff-token": tokA });
+    assert.strictEqual(staffAVerify.status, 200, "Staff A verifying Canteen A OTP succeeds (200)");
+    assert.strictEqual(staffAVerify.json.order.id, orderForOtp.json.id, "Correct order verified");
+
+    const staffARedeem = await req(portPg, "POST", `/api/canteens/${cA}/orders/otp-redeem`, { otp: otpA }, { "x-staff-token": tokA });
+    assert.strictEqual(staffARedeem.status, 200, "Staff A completing order handover succeeds (200)");
+    assert.strictEqual(staffARedeem.json.order.status, "COMPLETED", "Order status is COMPLETED");
+
+    // 15. SSE Updates Remain Tenant-Specific
+    console.log("  [Req 15] SSE updates remain tenant-specific...");
+    const sseA = await openSSE(portPg, {}, `/api/canteens/${cA}/events`);
+    assert.strictEqual(sseA.status, 200, "Canteen A SSE opened");
+    const baselineACount = sseA.events.length;
+
+    await req(portPg, "POST", `/api/canteens/${cB}/orders`, { payment: "Cash", items: [{ id: "m1", quantity: 1 }] });
+    await new Promise(r => setTimeout(r, 80));
+    assert.strictEqual(sseA.events.length, baselineACount, "Canteen A SSE stream received 0 events for Canteen B order");
+
+    await req(portPg, "POST", `/api/canteens/${cA}/orders`, { payment: "Cash", items: [{ id: "m1", quantity: 1 }] });
+    await new Promise(r => setTimeout(r, 80));
+    assert.strictEqual(sseA.events.length, baselineACount + 1, "Canteen A SSE stream received Canteen A order event");
+    sseA.close();
+
+    // 16. Super Admin Canteen Registration and Updates
+    console.log("  [Req 16] Super Admin canteen registration and updates...");
+    const regDelta = await req(portPg, "POST", "/api/super-admin/canteens", {
+      id: "canteen_delta",
+      name: "Delta Food Court",
+      adminUsername: "admin_delta",
+      adminPassword: "DeltaPassword@1"
+    }, { Authorization: `Bearer ${saToken}` });
+    assert.strictEqual(regDelta.status, 201, "Delta Canteen registered by Super Admin (201)");
+
+    const canteensAfterDelta = await req(portPg, "GET", "/api/canteens");
+    assert(canteensAfterDelta.json.canteens.some(c => c.id === "canteen_delta" && c.name === "Delta Food Court"), "Delta Food Court present in active canteens list");
+
+    const patchDelta = await req(portPg, "PATCH", "/api/super-admin/canteens/canteen_delta", {
+      name: "Delta Cafeteria & Lounge"
+    }, { Authorization: `Bearer ${saToken}` });
+    assert.strictEqual(patchDelta.status, 200, "Delta Canteen updated by Super Admin (200)");
+
+    const canteensUpdatedDelta = await req(portPg, "GET", "/api/canteens");
+    assert(canteensUpdatedDelta.json.canteens.some(c => c.id === "canteen_delta" && c.name === "Delta Cafeteria & Lounge"), "Updated name reflected in active canteens list");
+
+    // 17. Database Migration Preserves Historical Orders
+    console.log("  [Req 17] Database migration preserves historical orders...");
+    const defState = await req(portPg, "GET", "/api/state");
+    assert.strictEqual(defState.status, 200);
+    const histA101 = defState.json.orders.find(o => o.token === "A101");
+    assert(histA101, "Historical order A101 preserved intact");
+    const histA106 = defState.json.orders.find(o => o.token === "A106");
+    assert(histA106, "Historical order A106 preserved intact");
+
+    // 18. Regression Across All Existing Tests
+    console.log("  [Req 18] Regression across all existing tests...");
+    console.log("  PASS: All 18 Section 11 Multi-Canteen requirements fully verified.");
+
     sse.close();
     await stopServer(srvPg);
     mockRzp.close();
@@ -1344,6 +1668,7 @@ async function stopServer(s) {
           await c.query(`DROP SCHEMA IF EXISTS "${testSchema}" CASCADE`);
           await c.query(`DROP SCHEMA IF EXISTS "canteen_a" CASCADE`);
           await c.query(`DROP SCHEMA IF EXISTS "canteen_b" CASCADE`);
+          await c.query(`DROP SCHEMA IF EXISTS "canteen_delta" CASCADE`);
         });
         await cleanupStore.close();
       } catch (_) {}

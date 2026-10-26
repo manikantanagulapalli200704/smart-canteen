@@ -83,15 +83,36 @@ button.g.danger{color:var(--bad);border-color:var(--bad)}
 <body>
 <header>
   <div><h1>🍽️ SmartCanteen</h1><p>Online Food Ordering &amp; Token Management System</p></div>
-  <button class="hbtn" id="theme" title="Toggle theme">🌓</button>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <div id="studentAuthBadge">
+      <button class="hbtn" id="authOpenBtn" style="font-size:13px;font-weight:600;padding:6px 12px;background:rgba(255,255,255,0.2)">👤 Sign In</button>
+    </div>
+    <button class="hbtn" id="theme" title="Toggle theme">🌓</button>
+  </div>
 </header>
 <nav>
   <button id="tabC" class="on">Order Food</button>
-  
   <button id="tabM">My Orders</button>
-  
 </nav>
+
 <main>
+  <div id="canteenSelectBar" style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="font-size:26px;">🏪</span>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Current Canteen</div>
+        <div id="currentCanteenName" style="font-size:16px;font-weight:700;color:var(--text);">-</div>
+        <div id="currentCanteenInfo" class="muted" style="font-size:12px;"></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <label for="canteenSelect" style="margin:0;font-size:13px;font-weight:600;color:var(--muted);">Switch Canteen:</label>
+      <select id="canteenSelect" style="width:auto;min-width:180px;font-weight:600;padding:8px 12px;border-radius:8px;">
+        <option value="">Loading canteens...</option>
+      </select>
+    </div>
+  </div>
+
   <div id="viewC">
     <div class="grid">
       <section class="card">
@@ -103,12 +124,7 @@ button.g.danger{color:var(--bad);border-color:var(--bad)}
       <div>
         <section class="card">
           <h2>🛒 Your Order</h2>
-          <div id="hello" class="muted hidden" style="margin-bottom:8px"></div>
-          <div id="reg" class="paybox hidden" style="text-align:left"><b>Register to order</b>
-            <p class="muted">You're signed in with your claude.ai account. Your name and phone are saved privately to you.</p>
-            <label for="rname">Full name</label><input id="rname" maxlength="30">
-            <label for="rphone">Mobile number</label><input id="rphone" inputmode="numeric" maxlength="10" placeholder="10-digit number">
-            <button class="b" id="regSave" style="width:100%;margin-top:8px">Save &amp; continue</button></div>
+          <div id="hello" class="muted" style="margin-bottom:8px;font-size:13px;"></div>
           <div id="cart" class="muted">Your cart is empty</div>
           <div class="sum" id="sum"></div>
           <label for="name">Name (optional)</label><input id="name" placeholder="e.g. Rahul" maxlength="30">
@@ -164,6 +180,43 @@ button.g.danger{color:var(--bad);border-color:var(--bad)}
 </main>
 <div id="toast" class="hidden"></div>
 <div id="modal" class="modal hidden"></div>
+<div id="authModal" class="modal hidden">
+  <div class="card" style="max-width:380px;width:100%;margin:auto;box-shadow:0 10px 30px rgba(0,0,0,0.3);padding:22px;border-radius:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px;">
+      <div style="display:flex;gap:6px;">
+        <button class="chip on" id="authTabLogin" type="button">Student Sign In</button>
+        <button class="chip" id="authTabReg" type="button">Register</button>
+      </div>
+      <button class="g" id="authClose" style="border:none;font-size:18px;cursor:pointer;padding:4px 8px;">✕</button>
+    </div>
+    
+    <div id="authLoginForm">
+      <h3 style="font-size:18px;margin-bottom:4px;">Student Sign In</h3>
+      <p class="muted" style="margin-bottom:14px;font-size:13px;">Login with your registered mobile number or username.</p>
+      <label for="loginIdentifier">Mobile Number or Username</label>
+      <input id="loginIdentifier" placeholder="10-digit mobile or username" autocomplete="username">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password">
+      <button class="b" id="doLogin" style="width:100%;margin-top:14px;">Sign In</button>
+    </div>
+    
+    <div id="authRegForm" class="hidden">
+      <h3 style="font-size:18px;margin-bottom:4px;">Register Student Account</h3>
+      <p class="muted" style="margin-bottom:14px;font-size:13px;">Create an account to track orders and pick up food with OTP.</p>
+      <label for="regName">Full Name *</label>
+      <input id="regName" placeholder="e.g. Rahul Sharma" maxlength="40">
+      <label for="regPhone">Mobile Number (10 digits) *</label>
+      <input id="regPhone" inputmode="numeric" maxlength="10" placeholder="e.g. 9876543210">
+      <label for="regPassword">Password (min 6 characters) *</label>
+      <input id="regPassword" type="password" placeholder="••••••••" autocomplete="new-password">
+      <label for="regEmail">Email (optional)</label>
+      <input id="regEmail" type="email" placeholder="e.g. rahul@college.edu">
+      <button class="b" id="doRegister" style="width:100%;margin-top:14px;">Create Account</button>
+    </div>
+    
+    <div id="authError" class="hidden" style="margin-top:12px;padding:8px 12px;border-radius:8px;background:#fde8e8;color:#b42318;font-size:13px;font-weight:600;"></div>
+  </div>
+</div>
 
 <script src="/public/qrcode.min.js"></script>
 <script>window.QRCode || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>')</script>
@@ -183,6 +236,9 @@ let MENU=[...DEFAULT_MENU],editId=null,delArm=null;
 const UPI_ID="9440004040@kotak811",UPI_NAME="Nagulapalli Veera Manikanta",qrKey="";
 const GST=0.05, PAYS=["UPI","Cash","Card"], STEPS=["RECEIVED","PREPARING","READY","COMPLETED"];
 let ordersReady=false,fixing=false,cart={},orders=[],myId=(()=>{try{return localStorage.getItem("sc_my")}catch(e){return null}})(),orders2=0,store=null,cat="All",pay="UPI",filt="ACTIVE",lastStatus={},lastPs={},qrDone="";
+let selectedCanteenId=(()=>{try{const q=new URLSearchParams(location.search).get("canteen");if(q)return q;return localStorage.getItem("sc_canteen_id")||"default"}catch(e){return"default"}})(), activeCanteens=[], currentStudent=null;
+const getAuthToken=()=>{try{return localStorage.getItem("sc_auth_token")||""}catch(e){return""}};
+const setAuthToken=tok=>{try{if(tok)localStorage.setItem("sc_auth_token",tok);else localStorage.removeItem("sc_auth_token")}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cap=s=>esc(String(s||'')[0]+String(s||'').slice(1).toLowerCase());
@@ -217,8 +273,18 @@ function serverStore(base="",initData=null){
   const keys=()=>{try{return JSON.parse(localStorage.getItem("sc_keys")||"{}")}catch(e){return{}}};
   const getTok=()=>{try{return sessionStorage.getItem("sc_st")||""}catch(e){return""}};
   const cred=(base&&location.protocol!=="file:")?"include":"same-origin";
-  const call=async(m,u,b,id)=>{const h={"Content-Type":"application/json"},tok=getTok();if(tok)h["x-staff-token"]=tok;if(id&&keys()[id])h["x-order-key"]=keys()[id];
-    const r=await fetch(base+u,{method:m,headers:h,credentials:cred,body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Request failed");return j};
+  const call=async(m,u,b,id)=>{
+    const h={"Content-Type":"application/json"},tok=getTok();
+    if(tok)h["x-staff-token"]=tok;
+    if(id&&keys()[id])h["x-order-key"]=keys()[id];
+    if(selectedCanteenId)h["x-canteen-id"]=selectedCanteenId;
+    const aTok=getAuthToken();
+    if(aTok)h["authorization"]="Bearer "+aTok;
+    const r=await fetch(base+u,{method:m,headers:h,credentials:cred,body:b?JSON.stringify(b):undefined});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||"Request failed");
+    return j;
+  };
   let es=null,rcTimer=null;
   const st={shared:true,server:true,base,
     listen(cb){
@@ -229,12 +295,28 @@ function serverStore(base="",initData=null){
       document.addEventListener("visibilitychange",()=>{if(!document.hidden)st.refresh()});
     },
     async refresh(){
-      try{const h={},tok=getTok();if(tok)h["x-staff-token"]=tok;const r=await fetch(base+"/api/state",{cache:"no-store",headers:h,credentials:cred});
-        if(r.ok){const d=await r.json();if(Array.isArray(d.menu))onMenu(d.menu);if(Array.isArray(d.orders)&&st._cb)st._cb(d.orders)}}catch(e){}
+      try{
+        const h={},tok=getTok();
+        if(tok)h["x-staff-token"]=tok;
+        if(selectedCanteenId)h["x-canteen-id"]=selectedCanteenId;
+        const aTok=getAuthToken();
+        if(aTok)h["authorization"]="Bearer "+aTok;
+        const q=selectedCanteenId?"?canteen="+encodeURIComponent(selectedCanteenId):"";
+        const r=await fetch(base+"/api/state"+q,{cache:"no-store",headers:h,credentials:cred});
+        if(r.ok){
+          const d=await r.json();
+          if(Array.isArray(d.menu))onMenu(d.menu);
+          if(Array.isArray(d.orders)&&st._cb)st._cb(d.orders);
+        }
+      }catch(e){}
     },
     reconnect(){
       clearTimeout(rcTimer);if(es){try{es.close()}catch(e){}es=null}
-      const tok=getTok(),q=tok?"?st="+encodeURIComponent(tok):"";
+      const tok=getTok();
+      const params=[];
+      if(tok)params.push("st="+encodeURIComponent(tok));
+      if(selectedCanteenId)params.push("canteen="+encodeURIComponent(selectedCanteenId));
+      const q=params.length?"?"+params.join("&"):"";
       try{
         es=new EventSource(base+"/api/events"+q,cred==="include"?{withCredentials:true}:undefined);
         es.onmessage=e=>{try{const d=JSON.parse(e.data);if(Array.isArray(d.menu))onMenu(d.menu);if(Array.isArray(d.orders)&&st._cb)st._cb(d.orders)}catch(_){}};
@@ -243,8 +325,16 @@ function serverStore(base="",initData=null){
     },
     listenMenu(){},
     async add(o){
+      if(selectedCanteenId) o.canteenId=selectedCanteenId;
+      if(currentStudent){
+        o.uid = currentStudent.id;
+        o.phone = currentStudent.phone || "";
+        if(!o.customer) o.customer = currentStudent.name || currentStudent.username;
+      }
       const r=await call("POST","/api/orders",o);
-      try{const k=keys();k[r.id]=r.key;localStorage.setItem("sc_keys",JSON.stringify(k));myId=r.id;localStorage.setItem("sc_my",r.id);mineAdd(r.id);
+      try{
+        const k=keys();k[r.id]=r.key;localStorage.setItem("sc_keys",JSON.stringify(k));
+        myId=r.id;localStorage.setItem("sc_my",r.id);mineAdd(r.id);
         if(r.otp)sessionStorage.setItem("sc_otp_"+r.id,r.otp);
       }catch(e){}
       return r;
@@ -272,35 +362,245 @@ function dbStore(db){const c=db.collection("orders"),m=db.collection("menu");let
     async patchItem(id,p){await seed();await m.doc(id).update(p)},
     async removeItem(id){await seed();await m.doc(id).delete()}};}
 let dbh=null,U=null,uid=null,profile=null,staff=true;
-function showTab(id){for(const k of ["C","M"]){$("view"+k).classList.toggle("hidden","tab"+k!==id);$("tab"+k).classList.toggle("on","tab"+k===id)}}
+function showTab(id){
+  for(const k of ["C","M"]){
+    $("view"+k).classList.toggle("hidden","tab"+k!==id);
+    $("tab"+k).classList.toggle("on","tab"+k===id);
+  }
+  if(id==="tabM")renderMy();
+}
 const mineIds=()=>{try{return JSON.parse(localStorage.getItem("sc_mine")||"[]")}catch(e){return[]}};
 const mineAdd=id=>{try{const l=mineIds();if(!l.includes(id)){l.push(id);localStorage.setItem("sc_mine",JSON.stringify(l))}}catch(e){}};
 const ON_STAFF=location.pathname.replace(/\/+$/,"")==="/staff";
-function applyServerRole(...a){}
-async function initUser(){try{profile=JSON.parse(localStorage.getItem("sc_profile")||"null")}catch(e){}renderHello();renderMy()}
-function renderHello(){
-  const need=store.shared&&uid&&!profile;
-  $("reg").classList.toggle("hidden",!need);
-  $("hello").classList.toggle("hidden",!profile);
-  if(profile){$("hello").innerHTML=`👤 ${esc(profile.name)} · <button class="g" data-regedit="1">Edit</button>`;if(!$("name").value)$("name").value=profile.name||""}
+
+/* ---- Canteen Management ---- */
+async function loadCanteens(){
+  try{
+    const r=await fetch("/api/canteens");
+    if(r.ok){
+      const j=await r.json();
+      if(Array.isArray(j.canteens)&&j.canteens.length){
+        activeCanteens=j.canteens;
+        const sel=$("canteenSelect");
+        if(sel){
+          sel.innerHTML=activeCanteens.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+          const exists=activeCanteens.some(c=>c.id===selectedCanteenId);
+          if(!exists){
+            selectedCanteenId=activeCanteens[0].id;
+            try{localStorage.setItem("sc_canteen_id",selectedCanteenId)}catch(e){}
+          }
+          sel.value=selectedCanteenId;
+          updateCanteenDisplay();
+        }
+      }
+    }
+  }catch(e){}
 }
-async function saveProfile(){
-  const name=$("rname").value.trim().slice(0,30),phone=$("rphone").value.trim();
-  if(!name){toast("Enter your name");return}
-  if(!/^[6-9]\d{9}$/.test(phone)){toast("Enter a valid 10-digit mobile number");return}
-  const pr={name,phone};
-  try{if(store.shared&&uid)await dbh.collection("data/users/"+uid).doc("profile").set(pr);else localStorage.setItem("sc_profile",JSON.stringify(pr));
-    profile=pr;$("name").value=name;renderHello();toast("Profile saved")}catch(e){toast("Could not save profile")}
+function updateCanteenDisplay(){
+  const cur=activeCanteens.find(c=>c.id===selectedCanteenId);
+  if(cur){
+    $("currentCanteenName").textContent=cur.name;
+    const parts=[];
+    if(cur.address)parts.push(cur.address);
+    if(cur.contact_phone)parts.push("📞 "+cur.contact_phone);
+    $("currentCanteenInfo").textContent=parts.join(" · ");
+  }else{
+    $("currentCanteenName").textContent=selectedCanteenId==="default"?"Main Campus Canteen":selectedCanteenId;
+    $("currentCanteenInfo").textContent="";
+  }
 }
-function renderMy(){
-  const l=orders.filter(o=>uid?o.uid===uid:(o.id===myId||mineIds().includes(o.id))).reverse();
-  $("myList").innerHTML=l.length?l.map(o=>{const up=unpaid(o),id=esc(o.id);return`<div class="order">
-    <div class="top"><span class="tk">${o.status==="CANCELLED"?"—":esc(o.token)}</span><span>${up?`<span class="badge PAYWAIT" style="margin-right:6px">${o.ps==="SUBMITTED"?"Payment verification pending":"Awaiting payment"}</span>`:""}<span class="badge ${esc(o.status)}">${cap(o.status)}</span></span></div>
+function switchCanteen(newId){
+  if(!newId||newId===selectedCanteenId)return;
+  if(Object.keys(cart).length>0){
+    if(!confirm("Switching canteens will clear items from your current cart. Continue?")){
+      $("canteenSelect").value=selectedCanteenId;
+      return;
+    }
+    cart={};
+    renderCart();
+  }
+  selectedCanteenId=newId;
+  try{localStorage.setItem("sc_canteen_id",newId)}catch(e){}
+  $("canteenSelect").value=newId;
+  updateCanteenDisplay();
+  const cObj=activeCanteens.find(c=>c.id===newId);
+  toast(`Switched to ${cObj?cObj.name:newId}`);
+  if(store&&store.refresh){
+    store.refresh();
+    store.reconnect();
+  }
+}
+
+/* ---- Student Authentication ---- */
+async function checkStudentAuth(){
+  const tok=getAuthToken();
+  if(!tok){
+    currentStudent=null;
+    updateAuthBadge();
+    return;
+  }
+  try{
+    const r=await fetch("/api/auth/me",{headers:{"authorization":"Bearer "+tok}});
+    if(r.ok){
+      const j=await r.json();
+      if(j.authenticated&&j.user){
+        currentStudent=j.user;
+        updateAuthBadge();
+        return;
+      }
+    }
+  }catch(_){}
+  currentStudent=null;
+  setAuthToken("");
+  updateAuthBadge();
+}
+function updateAuthBadge(){
+  const b=$("studentAuthBadge");
+  if(!b)return;
+  if(currentStudent){
+    b.innerHTML=`<span style="font-size:13px;font-weight:600;padding:5px 10px;background:rgba(255,255,255,0.18);border-radius:8px;">👤 ${esc(currentStudent.name||currentStudent.username)}</span><button class="hbtn" id="authLogoutBtn" style="font-size:12px;padding:6px 10px;" title="Sign out">Log out</button>`;
+    $("hello").innerHTML=`👤 Signed in as <b>${esc(currentStudent.name||currentStudent.username)}</b>${currentStudent.phone?` (📞 ${esc(currentStudent.phone)})`:""}`;
+    $("hello").classList.remove("hidden");
+    if(!$("name").value)$("name").value=currentStudent.name||currentStudent.username||"";
+  }else{
+    b.innerHTML=`<button class="hbtn" id="authOpenBtn" style="font-size:13px;font-weight:600;padding:6px 12px;background:rgba(255,255,255,0.2)">👤 Sign In</button>`;
+    $("hello").textContent="";
+    $("hello").classList.add("hidden");
+  }
+}
+function openAuthModal(tab="login",errMsg=""){
+  switchAuthTab(tab);
+  const errBox=$("authError");
+  if(errMsg){
+    errBox.textContent=errMsg;
+    errBox.classList.remove("hidden");
+  }else{
+    errBox.classList.add("hidden");
+  }
+  $("authModal").classList.remove("hidden");
+}
+function closeAuthModal(){
+  $("authModal").classList.add("hidden");
+  $("authError").classList.add("hidden");
+}
+function switchAuthTab(tab){
+  $("authTabLogin").classList.toggle("on",tab==="login");
+  $("authTabReg").classList.toggle("on",tab==="reg");
+  $("authLoginForm").classList.toggle("hidden",tab!=="login");
+  $("authRegForm").classList.toggle("hidden",tab!=="reg");
+  $("authError").classList.add("hidden");
+}
+async function doLoginStudent(){
+  const ident=$("loginIdentifier").value.trim();
+  const pass=$("loginPassword").value;
+  const errBox=$("authError");
+  if(!ident||!pass){
+    errBox.textContent="Enter your mobile number/username and password";
+    errBox.classList.remove("hidden");
+    return;
+  }
+  try{
+    const r=await fetch("/api/auth/login",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username:ident,password:pass})
+    });
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||"Login failed");
+    setAuthToken(j.token);
+    currentStudent=j.user;
+    closeAuthModal();
+    updateAuthBadge();
+    toast(`Welcome, ${currentStudent.name||currentStudent.username}!`);
+    renderMy();
+  }catch(e){
+    errBox.textContent=e.message||"Login failed";
+    errBox.classList.remove("hidden");
+  }
+}
+async function doRegisterStudent(){
+  const name=$("regName").value.trim();
+  const phone=$("regPhone").value.trim();
+  const pass=$("regPassword").value;
+  const email=$("regEmail").value.trim();
+  const errBox=$("authError");
+  if(!name){
+    errBox.textContent="Please enter your full name";
+    errBox.classList.remove("hidden");
+    return;
+  }
+  if(!/^[6-9]\d{9}$/.test(phone)){
+    errBox.textContent="Enter a valid 10-digit mobile number";
+    errBox.classList.remove("hidden");
+    return;
+  }
+  if(!pass||pass.length<6){
+    errBox.textContent="Password must be at least 6 characters";
+    errBox.classList.remove("hidden");
+    return;
+  }
+  try{
+    const r=await fetch("/api/auth/register",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name,phone,password:pass,email})
+    });
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||"Registration failed");
+    setAuthToken(j.token);
+    currentStudent=j.user;
+    closeAuthModal();
+    updateAuthBadge();
+    toast(`Welcome, ${currentStudent.name}! Account registered.`);
+    renderMy();
+  }catch(e){
+    errBox.textContent=e.message||"Registration failed";
+    errBox.classList.remove("hidden");
+  }
+}
+async function doLogoutStudent(){
+  try{await fetch("/api/auth/logout",{method:"POST"})}catch(_){}
+  setAuthToken("");
+  currentStudent=null;
+  updateAuthBadge();
+  toast("Signed out");
+  renderMy();
+}
+
+async function renderMy(){
+  let l=[];
+  const aTok=getAuthToken();
+  if(aTok){
+    try{
+      const r=await fetch("/api/orders/my",{headers:{"authorization":"Bearer "+aTok}});
+      if(r.ok){
+        const j=await r.json();
+        if(Array.isArray(j.orders)) l=j.orders;
+      }
+    }catch(_){}
+  }
+  if(!l.length){
+    l=orders.filter(o=>(currentStudent&&o.uid===currentStudent.id)||(o.id===myId||mineIds().includes(o.id))).reverse();
+  }
+  const notLoggedInBanner=(!currentStudent&&!aTok)?`
+    <div style="background:var(--brand-s);border:1px solid var(--brand);border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div><strong>Sign in with your student account</strong> to view your orders across all canteens!</div>
+      <button class="b" onclick="openAuthModal('login')">Sign In</button>
+    </div>`:"";
+
+  $("myList").innerHTML=notLoggedInBanner+(l.length?l.map(o=>{
+    const up=unpaid(o),id=esc(o.id);
+    const canteenBadge=o.canteenName?`<span class="badge" style="background:var(--brand-s);color:var(--brand);margin-right:6px">🏪 ${esc(o.canteenName)}</span>`:(o.canteenId?`<span class="badge" style="margin-right:6px">🏪 ${esc(o.canteenId)}</span>`:"");
+    return`<div class="order">
+    <div class="top"><span class="tk">${o.status==="CANCELLED"?"—":esc(o.token)}</span><span>${canteenBadge}${up?`<span class="badge PAYWAIT" style="margin-right:6px">${o.ps==="SUBMITTED"?"Payment verification pending":"Awaiting payment"}</span>`:""}<span class="badge ${esc(o.status)}">${cap(o.status)}</span></span></div>
     <div>${o.items.map(i=>`${esc(i.name)} × ${n(i.quantity)}`).join(", ")}</div>
     <div class="muted">₹${Number(o.total).toFixed(2)} · ${esc(o.payment||"")}${o.ps==="PAID"?" ✅ paid":""} · ${new Date(o.time).toLocaleString()}</div>
-    <div class="acts"><button class="b" data-showotp="${id}">🔑 Pickup OTP</button>${up?`<button class="b" data-paynow="${id}">Pay now</button>`:""}<button class="g" data-rc="${id}">🧾 Receipt</button></div></div>`}).join(""):'<p class="muted">No orders yet.</p>';
+    <div class="acts"><button class="b" data-showotp="${id}">🔑 Pickup OTP</button>${up?`<button class="b" data-paynow="${id}">Pay now</button>`:""}<button class="g" data-rc="${id}">🧾 Receipt</button></div></div>`
+  }).join(""):'<p class="muted">No orders yet.</p>');
 }
 async function initStore(){
+  await loadCanteens();
+  await checkStudentAuth();
   const bases=(location.protocol==="http:"||location.protocol==="https:")?[""]:[];
   if(location.protocol==="file:"||location.port!=="3000"){
     if(location.hostname&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1")bases.push("http://"+location.hostname+":3000");
@@ -309,7 +609,12 @@ async function initStore(){
   for(const b of bases){
     try{
       const c=(b&&location.protocol!=="file:")?"include":"same-origin";
-      const r=await fetch(b+"/api/state",{cache:"no-store",credentials:c});
+      const q=selectedCanteenId?"?canteen="+encodeURIComponent(selectedCanteenId):"";
+      const h={};
+      if(selectedCanteenId)h["x-canteen-id"]=selectedCanteenId;
+      const aTok=getAuthToken();
+      if(aTok)h["authorization"]="Bearer "+aTok;
+      const r=await fetch(b+"/api/state"+q,{cache:"no-store",headers:h,credentials:c});
       if(r.ok&&(r.headers.get("content-type")||"").includes("json")){
         const d=await r.json();
         if(d&&Array.isArray(d.orders)){
@@ -324,7 +629,6 @@ async function initStore(){
   if(!store)store=localStore();
   $("mode").textContent=store.server?"● Live (Server Connected): orders and menu sync in real time with the canteen dashboard.":store.shared?"● Live: orders and menu sync between customers and the canteen dashboard.":"⚠ Offline / Demo mode (localStorage): server unreachable — syncing across tabs in this browser only.";
   store.listen(onOrders);store.listenMenu();
-  await initUser();
 }
 
 /* ---- menu & cart ---- */
@@ -362,11 +666,31 @@ async function placeOrder(){
   const items=Object.keys(cart).map(id=>{const m=find(id);return{id:m.id,name:m.name,price:m.price,quantity:cart[id]}});
   if(!items.length)return;
   if(!ordersReady){toast("Connecting… try again in a moment");return}
-  if(store.shared&&uid&&!profile){toast("Please register first (name and phone)");$("reg").classList.remove("hidden");return}
+  if(!currentStudent && !getAuthToken()){
+    openAuthModal("login", "Please sign in or create a student account to place your order.");
+    return;
+  }
   for(const it of items){const m=(await store.getItem(it.id))||find(it.id);if(!m||soldOut(m)||(m.qty!=null&&it.quantity>m.qty)){toast(`Sorry, ${it.name} is not available in that quantity.`);return}}
   const c=calc(),nx=orders.reduce((mx,o)=>Math.max(mx,parseInt(String(o.token).slice(1))||100),100);
-  let o={id:String(Date.now())+Math.floor(Math.random()*100),token:"A"+(nx+1),customer:$("name").value.trim().slice(0,30),
-    note:$("note").value.trim().slice(0,80),payment:pay,items,subtotal:c.sub,gst:c.gst,total:c.total,uid:uid||"",status:"RECEIVED",ps:pay==="UPI"?"PENDING":"NA",time:Date.now()};
+  const custName=currentStudent?(currentStudent.name||currentStudent.username):($("name").value.trim().slice(0,30)||"Student");
+  const custPhone=currentStudent?(currentStudent.phone||""):"";
+  let o={
+    id:String(Date.now())+Math.floor(Math.random()*100),
+    token:"A"+(nx+1),
+    canteenId:selectedCanteenId,
+    customer:custName,
+    phone:custPhone,
+    note:$("note").value.trim().slice(0,80),
+    payment:pay,
+    items,
+    subtotal:c.sub,
+    gst:c.gst,
+    total:c.total,
+    uid:currentStudent?currentStudent.id:"",
+    status:"RECEIVED",
+    ps:pay==="UPI"?"PENDING":"NA",
+    time:Date.now()
+  };
   $("place").disabled=true;
   try{o=(await store.add(o))||o}catch(e){toast(e.message||"Could not place order. Try again.");renderCart();return}
   myId=o.id;mineAdd(o.id);try{localStorage.setItem("sc_my",myId)}catch(e){}
@@ -591,11 +915,21 @@ document.addEventListener("click",e=>{
   else if(t.id==="csv")exportCsv();
   else if(t.id==="prt")window.print();
   else if(t.id==="cls")$("modal").classList.add("hidden");
+  else if(t.id==="authOpenBtn"||t.id==="authOpenPrompt")openAuthModal("login");
+  else if(t.id==="authClose")closeAuthModal();
+  else if(t.id==="authTabLogin")switchAuthTab("login");
+  else if(t.id==="authTabReg")switchAuthTab("reg");
+  else if(t.id==="doLogin")doLoginStudent();
+  else if(t.id==="doRegister")doRegisterStudent();
+  else if(t.id==="authLogoutBtn")doLogoutStudent();
   else if(t.id==="theme"){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"}
   else if(["tabC","tabM"].includes(t.id))showTab(t.id);
 });
 $("q").addEventListener("input",renderMenu);
 $("modal").addEventListener("click",e=>{if(e.target.id==="modal")$("modal").classList.add("hidden")});
+$("authModal").addEventListener("click",e=>{if(e.target.id==="authModal")closeAuthModal()});
+const cSel=$("canteenSelect");
+if(cSel)cSel.addEventListener("change",e=>switchCanteen(e.target.value));
 renderCats();renderMenu();renderCart();initStore();
 </script>
 </body>

@@ -189,6 +189,7 @@ function mapOrderRow(r, items) {
     ps: String(r.ps),
     time: Number(r.time_ms)
   };
+  if (r.customer_phone !== null && r.customer_phone !== undefined && r.customer_phone !== "") o.phone = String(r.customer_phone);
   if (r.utr !== null && r.utr !== undefined) o.utr = String(r.utr);
   if (r.rp !== null && r.rp !== undefined && r.rp !== "") o.rp = String(r.rp);
   if (r.pay_id !== null && r.pay_id !== undefined && r.pay_id !== "") o.payId = String(r.pay_id);
@@ -381,7 +382,7 @@ function createPgStore(options = {}) {
       "SELECT id, name, price, emoji, category, veg, prep_minutes, avail, qty FROM menu_items ORDER BY sort_order ASC, id ASC"
     );
     const { rows: orderRows } = await client.query(
-      "SELECT id, order_key, token, customer, note, payment, subtotal, gst, total, uid, status, ps, utr, rp, pay_id, time_ms, otp_expires_at, redeemed_at, redeemed_by FROM orders ORDER BY time_ms ASC, id ASC"
+      "SELECT id, order_key, token, customer, customer_phone, note, payment, subtotal, gst, total, uid, status, ps, utr, rp, pay_id, time_ms, otp_expires_at, redeemed_at, redeemed_by FROM orders ORDER BY time_ms ASC, id ASC"
     );
     const { rows: itemRows } = await client.query(
       "SELECT order_id, line_no, item_id, name, price, quantity FROM order_items ORDER BY order_id ASC, line_no ASC"
@@ -503,6 +504,7 @@ function createPgStore(options = {}) {
          RETURNING last_token`
       );
       const tokNum = Number(tokRows[0].last_token);
+      const custPhone = str(b.phone || b.customer_phone, 20) || null;
       const o = {
         id: crypto.randomBytes(8).toString("hex"),
         key: crypto.randomBytes(16).toString("hex"),
@@ -514,11 +516,12 @@ function createPgStore(options = {}) {
         subtotal: r2(items.reduce((s, i) => s + i.price * i.quantity, 0)),
         gst: 0,
         total: 0,
-        uid: "",
+        uid: str(b.uid, 64) || "",
         status: "RECEIVED",
         ps: b.payment === "UPI" || rp ? "PENDING" : "NA",
         time: Date.now()
       };
+      if (custPhone) o.phone = custPhone;
       o.gst = r2(o.subtotal * GST);
       o.total = r2(o.subtotal + o.gst);
       if (rp) o.rp = rp;
@@ -548,9 +551,9 @@ function createPgStore(options = {}) {
 
       const canteenIdVal = schema === "public" ? "default" : (schema.replace(/^canteen_/, "") || "default");
       await client.query(
-        `INSERT INTO orders (id, order_key, token, customer, note, payment, subtotal, gst, total, uid, status, ps, utr, rp, pay_id, time_ms, otp_hash, otp_enc, otp_expires_at, canteen_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
-        [o.id, o.key, o.token, o.customer, o.note, o.payment, o.subtotal, o.gst, o.total, o.uid, o.status, o.ps, null, rp || null, null, o.time, otpHash, otpEnc, null, canteenIdVal]
+        `INSERT INTO orders (id, order_key, token, customer, customer_phone, note, payment, subtotal, gst, total, uid, status, ps, utr, rp, pay_id, time_ms, otp_hash, otp_enc, otp_expires_at, canteen_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+        [o.id, o.key, o.token, o.customer, custPhone, o.note, o.payment, o.subtotal, o.gst, o.total, o.uid, o.status, o.ps, null, rp || null, null, o.time, otpHash, otpEnc, null, canteenIdVal]
       );
 
       for (let idx = 0; idx < o.items.length; idx++) {
@@ -1105,10 +1108,21 @@ function createPgStore(options = {}) {
     });
   }
 
+  async function findUserByLogin(login) {
+    return withClient(async (client) => {
+      const clean = String(login || "").trim();
+      const { rows } = await client.query(
+        "SELECT id, username, email, name, phone, password_hash, salt, role, canteen_id, status, created_at, updated_at FROM users WHERE LOWER(username) = LOWER($1) OR phone = $1 OR (email IS NOT NULL AND LOWER(email) = LOWER($1))",
+        [clean]
+      );
+      return rows[0] || null;
+    });
+  }
+
   async function findUserByUsername(username) {
     return withClient(async (client) => {
       const { rows } = await client.query(
-        "SELECT id, username, email, password_hash, salt, role, canteen_id, status, created_at, updated_at FROM users WHERE LOWER(username) = LOWER($1)",
+        "SELECT id, username, email, name, phone, password_hash, salt, role, canteen_id, status, created_at, updated_at FROM users WHERE LOWER(username) = LOWER($1)",
         [String(username || "").trim()]
       );
       return rows[0] || null;
@@ -1118,20 +1132,33 @@ function createPgStore(options = {}) {
   async function findUserById(id) {
     return withClient(async (client) => {
       const { rows } = await client.query(
-        "SELECT id, username, email, password_hash, salt, role, canteen_id, status, created_at, updated_at FROM users WHERE id = $1",
+        "SELECT id, username, email, name, phone, password_hash, salt, role, canteen_id, status, created_at, updated_at FROM users WHERE id = $1",
         [String(id)]
       );
       return rows[0] || null;
     });
   }
 
-  async function createUser({ username, email, password, role, canteenId = null, status = "ACTIVE", activationToken = null, activationExpiresAt = null }) {
+  async function createUser({ username, email, name, phone, password, role, canteenId = null, status = "ACTIVE", activationToken = null, activationExpiresAt = null }) {
     return withTx(async (client) => {
       const cleanUsername = String(username || "").trim().toLowerCase();
       if (!cleanUsername || cleanUsername.length < 3) throw httpErr(400, "Username must be at least 3 characters");
-      if (!["SUPER_ADMIN", "CANTEEN_ADMIN", "STAFF"].includes(role)) throw httpErr(400, "Invalid role");
+      if (!["SUPER_ADMIN", "CANTEEN_ADMIN", "STAFF", "STUDENT"].includes(role)) throw httpErr(400, "Invalid role");
       const { rows: existing } = await client.query("SELECT id FROM users WHERE LOWER(username) = LOWER($1)", [cleanUsername]);
       if (existing.length > 0) throw httpErr(409, "Username already exists");
+
+      const cleanEmail = email ? String(email).trim().toLowerCase() : null;
+      const cleanPhone = phone ? String(phone).trim() : null;
+      const cleanName = name ? String(name).trim() : null;
+
+      if (cleanEmail) {
+        const { rows: emExisting } = await client.query("SELECT id FROM users WHERE LOWER(email) = LOWER($1)", [cleanEmail]);
+        if (emExisting.length > 0) throw httpErr(409, "An account with this email already exists");
+      }
+      if (cleanPhone) {
+        const { rows: phExisting } = await client.query("SELECT id FROM users WHERE phone = $1", [cleanPhone]);
+        if (phExisting.length > 0) throw httpErr(409, "An account with this phone number already exists");
+      }
       
       let hash = "", salt = "";
       if (password) {
@@ -1142,11 +1169,11 @@ function createPgStore(options = {}) {
       const id = "u-" + crypto.randomBytes(8).toString("hex");
       const now = Date.now();
       await client.query(
-        `INSERT INTO users (id, username, email, password_hash, salt, role, canteen_id, status, activation_token, activation_expires_at, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-        [id, cleanUsername, email || null, hash, salt, role, canteenId, status, activationToken, activationExpiresAt, now, now]
+        `INSERT INTO users (id, username, email, name, phone, password_hash, salt, role, canteen_id, status, activation_token, activation_expires_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+        [id, cleanUsername, cleanEmail, cleanName, cleanPhone, hash, salt, role, canteenId, status, activationToken, activationExpiresAt, now, now]
       );
-      return { id, username: cleanUsername, email, role, canteenId, status, createdAt: now };
+      return { id, username: cleanUsername, email: cleanEmail, name: cleanName, phone: cleanPhone, role, canteenId, status, createdAt: now };
     });
   }
 
@@ -1183,6 +1210,41 @@ function createPgStore(options = {}) {
         "SELECT id, name, contact_email, contact_phone, address, status, is_archived, created_at, updated_at FROM canteens ORDER BY created_at ASC"
       );
       return rows;
+    });
+  }
+
+  async function listActiveCanteens() {
+    return withClient(async (client) => {
+      const { rows } = await client.query(
+        "SELECT id, name, contact_email, contact_phone, address, status, is_archived, created_at, updated_at FROM canteens WHERE status = 'ACTIVE' AND is_archived = FALSE ORDER BY (id = 'default') DESC, name ASC"
+      );
+      return rows;
+    });
+  }
+
+  async function getUserOrders(userId) {
+    return withClient(async (client) => {
+      const { rows: orderRows } = await client.query(
+        "SELECT id, order_key, token, customer, customer_phone, note, payment, subtotal, gst, total, uid, status, ps, utr, rp, pay_id, time_ms, otp_expires_at, redeemed_at, redeemed_by, canteen_id FROM orders WHERE uid = $1 ORDER BY time_ms DESC",
+        [String(userId)]
+      );
+      if (orderRows.length === 0) return [];
+      const orderIds = orderRows.map((r) => r.id);
+      const { rows: itemRows } = await client.query(
+        "SELECT order_id, line_no, item_id, name, price, quantity FROM order_items WHERE order_id = ANY($1::varchar[]) ORDER BY order_id ASC, line_no ASC",
+        [orderIds]
+      );
+      const itemsByOrder = new Map();
+      for (const r of itemRows) {
+        const oid = String(r.order_id);
+        if (!itemsByOrder.has(oid)) itemsByOrder.set(oid, []);
+        itemsByOrder.get(oid).push(r);
+      }
+      return orderRows.map((r) => {
+        const o = mapOrderRow(r, itemsByOrder.get(String(r.id)) || []);
+        o.canteenId = r.canteen_id || "default";
+        return o;
+      });
     });
   }
 
@@ -1389,12 +1451,15 @@ function createPgStore(options = {}) {
     getOrderOtp,
     verifyOtpOrder,
     redeemOtpOrder,
+    findUserByLogin,
     findUserByUsername,
     findUserById,
     createUser,
     updateUserPassword,
     listUsersForCanteen,
     listAllCanteens,
+    listActiveCanteens,
+    getUserOrders,
     getCanteenById,
     createCanteenRecord,
     updateCanteenRecord,
