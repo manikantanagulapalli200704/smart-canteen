@@ -16,8 +16,5 @@
     "html5-qrcode": "^2.3.8",
     "pg": "^8.20.0"
   },
-  "devDependencies": {
-    "@electric-sql/pglite": "^0.4.3",
-    "@electric-sql/pglite-socket": "^0.0.22"
-  }
+ "devDependencies": {}
 }
